@@ -1,0 +1,19 @@
+# Archivos compilados de Java
+**/target/
+
+# Archivos temporales de Python
+__pycache__/
+*.py[cod]
+
+# Entornos virtuales
+.venv/
+venv/
+
+# Variables de entorno y datos privados
+.env
+
+# Configuración de IDE
+.idea/
+*.iml
+
+.verification/
