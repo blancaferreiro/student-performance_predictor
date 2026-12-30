@@ -1,59 +1,130 @@
+
 package edu.example.studentperformance;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
-/**
- * Mantiene los estudiantes en memoria y concentra las operaciones de almacenamiento.
- */
 public class StudentRepository {
-    private final Map<Integer, Student> students;
-    private int nextId;
 
-    public StudentRepository() {
-        students = new HashMap<Integer, Student>();
-        nextId = 1;
-    }
-
-    /**
-     * Devuelve una lista nueva para no exponer directamente la colección interna.
-     */
     public List<Student> findAll() {
-        return new ArrayList<Student>(students.values());
+        List<Student> students = new ArrayList<>();
+
+        String sql = "SELECT * FROM students";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet result = statement.executeQuery()) {
+
+            while (result.next()) {
+                Student student = new Student(
+                    result.getInt("id"),
+                    result.getString("name"),
+                    result.getDouble("study_hours")
+                );
+
+                student.setActive(result.getBoolean("active"));
+                students.add(student);
+            }
+
+            return students;
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Error retrieving students", e);
+        }
     }
 
     public Student findById(int id) {
-        return students.get(id);
+        String sql = "SELECT * FROM students WHERE id = ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, id);
+
+            try (ResultSet result = statement.executeQuery()) {
+                if (result.next()) {
+                    Student student = new Student(
+                        result.getInt("id"),
+                        result.getString("name"),
+                        result.getDouble("study_hours")
+                    );
+
+                    student.setActive(result.getBoolean("active"));
+                    return student;
+                }
+            }
+
+            return null;
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Error retrieving student", e);
+        }
     }
 
     public Student create(Student student) {
-        // El repositorio asigna el identificador porque es responsable del almacenamiento.
-        student.setId(nextId);
-        nextId = nextId + 1;
-        students.put(student.getId(), student);
-        return student;
+        String sql = "INSERT INTO students (name, study_hours, active) VALUES (?, ?, ?)";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                 sql, Statement.RETURN_GENERATED_KEYS)) {
+
+            statement.setString(1, student.getName());
+            statement.setDouble(2, student.getStudyHours());
+            statement.setBoolean(3, student.isActive());
+
+            statement.executeUpdate();
+
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (keys.next()) {
+                    student.setId(keys.getInt(1));
+                }
+            }
+
+            return student;
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Error creating student", e);
+        }
     }
 
     public Student update(int id, Student student) {
-        // El identificador de la URL prevalece sobre cualquier valor recibido en el JSON.
-        student.setId(id);
-        students.put(id, student);
-        return student;
+        String sql = "UPDATE students SET name = ?, study_hours = ?, active = ? WHERE id = ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, student.getName());
+            statement.setDouble(2, student.getStudyHours());
+            statement.setBoolean(3, student.isActive());
+            statement.setInt(4, id);
+
+            statement.executeUpdate();
+
+            student.setId(id);
+            return student;
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Error updating student", e);
+        }
     }
 
-    /*
-    Busca estudiante mediante su id, si no existe o está inactivo devuelve false,
-    si exite y está activo cambia su estado a inactivo. Devuelve true para indicar 
-    que la baja se realizó correctamente. (Realiza borrado lógico)
-    */ 
     public boolean delete(int id) {
-        Student student = students.get(id);
-        if (student == null || !student.isActive()){
-            return false;
+        String sql = "UPDATE students SET active = FALSE WHERE id = ? AND active = TRUE";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, id);
+
+            return statement.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Error deleting student", e);
         }
-        student.setActive(false);
-        return true;
     }
 }
