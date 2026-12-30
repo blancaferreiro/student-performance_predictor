@@ -35,6 +35,8 @@ const formTitle = document.getElementById("form-title");
 const cancelEditButton = document.getElementById("cancel-edit");
 const studentList = document.getElementById("student-list");
 const message = document.getElementById("message");
+// Permitirá generar las casillas de asignaturas y sus campos de horas dentro del formulario
+const enrollmentList = document.getElementById("enrollment-list");
 // Elementos del formulario de asignaturas
 const subjectForm = document.getElementById("subject-form");
 const subjectNameInput = document.getElementById("subject-name");
@@ -68,12 +70,14 @@ subjectForm.addEventListener("submit", saveSubject);
 // Cuando pulsa el botón de cancelar, restauramos el formulario.
 cancelEditButton.addEventListener("click", resetForm);
 
-// Al cargar el JavaScript, solicitamos los estudiantes a Java.
-// Esto permite mostrar los estudiantes existentes al abrir la web.
-loadStudents();
-// Al cargar la página, también solicitamos las asignaturas.
-loadSubjects();
+// Al cargar la página, primero obtenemos las asignaturas
+// y después los estudiantes con sus respectivas matrículas.
+async function initializePage() {
+    await loadSubjects();
+    await loadStudents();
+}
 
+initializePage();
 
 // ============================================================
 // 3. CONSULTAR ESTUDIANTES: GET /students
@@ -118,7 +122,7 @@ async function loadStudents() {
 
         // Llamamos a la función encargada de mostrar
         // los estudiantes en el HTML.
-        renderStudents(students);
+        await renderStudents(students);
 
     } catch (error) {
 
@@ -151,11 +155,28 @@ async function saveStudent(event) {
     // podamos gestionar el envío desde JavaScript.
     event.preventDefault();
 
-    // Recuperamos el identificador del estudiante.
-    //
+    // Obtenemos el ID del estudiante.
     // Si está vacío, estamos creando uno nuevo.
-    // Si contiene un ID, estamos modificando uno existente.
     const id = studentIdInput.value;
+
+    // Las matrículas solo se gestionan al crear un estudiante.
+    let selectedEnrollments = [];
+
+    if (id === "") {
+
+        selectedEnrollments = getSelectedEnrollments();
+
+        if (selectedEnrollments === null) {
+            showMessage("Enter valid study hours for each selected subject.", true);
+            return;
+        }
+
+        if (selectedEnrollments.length === 0) {
+            showMessage("Select at least one subject.", true);
+            return;
+        }
+    }
+
 
     // Construimos un objeto JavaScript con los datos del formulario.
     const student = {
@@ -216,21 +237,64 @@ async function saveStudent(event) {
         // 201 Created -> estudiante creado correctamente.
         // 400 Bad Request -> los datos no son válidos.
         if (!response.ok) {
+    await showApiError(response);
+    return;
+}
 
-            // Si la API devuelve un error, mostramos su mensaje.
-            await showApiError(response);
-            return;
+let savedStudent = null;
+let enrollmentErrors = false;
+
+// Solo recuperamos el estudiante y creamos matrículas
+// cuando registramos un estudiante nuevo.
+if (id === "") {
+
+    // Recogemos el estudiante guardado, incluido su ID.
+    savedStudent = await response.json();
+
+    // Obtenemos el curso académico actual.
+    const academicYear = getCurrentAcademicYear();
+
+    // Creamos las matrículas seleccionadas.
+    for (const enrollment of selectedEnrollments) {
+
+        const enrollmentResponse = await fetch("/enrollments", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                studentId: savedStudent.id,
+                subjectId: enrollment.subjectId,
+                academicYear: academicYear,
+                studyHours: enrollment.studyHours
+            })
+        });
+
+        if (!enrollmentResponse.ok) {
+            enrollmentErrors = true;
         }
+    }
+}
 
-        // Restauramos el formulario.
-        resetForm();
+resetForm();
 
-        // Mostramos un mensaje de confirmación.
-        showMessage("Student saved.", false);
+if (id !== "") {
 
-        // Volvemos a consultar los estudiantes para mostrar
-        // la información actualizada en la página.
-        await loadStudents();
+    showMessage("Student updated.", false);
+
+} else if (enrollmentErrors) {
+
+    showMessage(
+        "Student saved, but some enrollments could not be created.",
+        true
+    );
+
+} else {
+
+    showMessage("Student and enrollments saved.", false);
+}
+
+await loadStudents();
 
     } catch (error) {
 
@@ -266,11 +330,126 @@ async function loadSubjects() {
         );
 
         renderSubjects(activeSubjects);
+        renderEnrollmentOptions(activeSubjects);
 
     } catch (error) {
 
         showSubjectMessage("Could not load subjects.", true);
     }
+}
+
+// ============================================================
+// MOSTRAR ASIGNATURAS PARA MATRICULAR A UN ESTUDIANTE
+// ============================================================
+
+function renderEnrollmentOptions(subjects) {
+
+    // Limpiamos las opciones anteriores.
+    enrollmentList.replaceChildren();
+
+    // Comprobamos si hay asignaturas disponibles.
+    if (subjects.length === 0) {
+
+        const emptyMessage = document.createElement("p");
+        emptyMessage.textContent = "No active subjects available.";
+
+        enrollmentList.appendChild(emptyMessage);
+        return;
+    }
+
+    // Recorremos las asignaturas activas.
+    for (const subject of subjects) {
+
+        // Creamos un contenedor para cada asignatura.
+        const container = document.createElement("div");
+        container.className = "enrollment-option";
+
+        // Creamos la casilla de selección.
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = subject.id;
+        checkbox.id = "subject-" + subject.id;
+
+        // Creamos la etiqueta con el nombre.
+        const label = document.createElement("label");
+        label.htmlFor = checkbox.id;
+        label.textContent = subject.name;
+
+        // Creamos el campo para introducir las horas.
+        const hoursInput = document.createElement("input");
+        hoursInput.type = "number";
+        hoursInput.min = "0";
+        hoursInput.step = "0.5";
+        hoursInput.placeholder = "Study hours";
+        hoursInput.disabled = true;
+
+        // La casilla activa o desactiva el campo de horas.
+        checkbox.addEventListener("change", function () {
+
+            hoursInput.disabled = !checkbox.checked;
+            hoursInput.required = checkbox.checked;
+
+            if (!checkbox.checked) {
+                hoursInput.value = "";
+            }
+        });
+
+        // Añadimos los elementos al contenedor.
+        container.appendChild(checkbox);
+        container.appendChild(label);
+        container.appendChild(hoursInput);
+
+        enrollmentList.appendChild(container);
+    }
+}
+
+function getSelectedEnrollments() {
+
+    const selectedEnrollments = [];
+
+    const checkboxes = enrollmentList.querySelectorAll(
+        'input[type="checkbox"]:checked'
+    );
+
+    for (const checkbox of checkboxes) {
+
+        const hoursInput = checkbox.nextElementSibling.nextElementSibling;
+
+        const hours = Number(hoursInput.value);
+
+        // Comprobamos que las horas sean válidas.
+        if (
+            hoursInput.value.trim() === "" ||
+            !Number.isFinite(hours) ||
+            hours < 0
+        ) {
+            return null;
+        }
+
+        selectedEnrollments.push({
+            subjectId: Number(checkbox.value),
+            studyHours: hours
+        });
+    }
+
+    return selectedEnrollments;
+}
+
+// ============================================================
+// OBTENER EL CURSO ACADÉMICO ACTUAL
+// ============================================================
+
+function getCurrentAcademicYear() {
+
+    const currentDate = new Date();
+    const currentMonth = currentDate.getMonth();
+
+    // Septiembre (8) marca el inicio del curso académico.
+    const startYear = currentMonth >= 8
+        ? currentDate.getFullYear()
+        : currentDate.getFullYear() - 1;
+
+    return startYear + "-" + (startYear + 1);
 }
 
 // ============================================================
@@ -324,6 +503,10 @@ function renderSubjects(subjects) {
         subjectList.appendChild(card);
     }
 }
+
+// ============================================================
+// REGISTRAR ASIGNATURAS: POST /subjects
+// ============================================================
 
 // ============================================================
 // REGISTRAR ASIGNATURAS: POST /subjects
@@ -419,7 +602,7 @@ function showSubjectMessage(text, isError) {
  *
  * Esto se conoce como manipulación del DOM.
  */
-function renderStudents(students) {
+async function renderStudents(students) {
 
     // Eliminamos los elementos anteriores de la lista.
     studentList.replaceChildren();
@@ -427,87 +610,114 @@ function renderStudents(students) {
     // Comprobamos si el array está vacío.
     if (students.length === 0) {
 
-        // Creamos un elemento HTML <p>.
         const emptyMessage = document.createElement("p");
-
-        // Añadimos su contenido de texto.
         emptyMessage.textContent = "No students yet.";
 
-        // Insertamos el párrafo en la página.
         studentList.appendChild(emptyMessage);
         return;
     }
 
-    // Recorremos todos los estudiantes del array.
+    // Recorremos todos los estudiantes.
     for (let index = 0; index < students.length; index++) {
 
-        // Obtenemos el estudiante actual.
         const student = students[index];
 
-        // Creamos una tarjeta HTML para el estudiante.
+        // Creamos la tarjeta del estudiante.
         const card = document.createElement("article");
-
-        // Asignamos una clase CSS para definir su apariencia.
         card.className = "student-card";
 
-        // Creamos un elemento <strong> para el nombre.
+        // Mostramos el nombre.
         const name = document.createElement("strong");
         name.textContent = student.name;
 
-        // Creamos un párrafo para las horas de estudio.
+        // Mostramos las horas generales.
         const hours = document.createElement("p");
         hours.textContent = "Study hours: " + student.studyHours;
 
-        // Creamos un párrafo inicialmente vacío donde
-        // mostraremos la predicción cuando se solicite.
+        // Consultamos las matrículas del estudiante.
+        const enrollmentTitle = document.createElement("p");
+        enrollmentTitle.textContent = "Enrolled subjects:";
+
+        card.appendChild(name);
+        card.appendChild(hours);
+        card.appendChild(enrollmentTitle);
+
+        try {
+
+            const response = await fetch("/enrollments/" + student.id);
+
+            if (response.ok) {
+
+                const enrollments = await response.json();
+
+                if (enrollments.length === 0) {
+
+                    const noEnrollments = document.createElement("p");
+                    noEnrollments.textContent = "No enrolled subjects.";
+                    card.appendChild(noEnrollments);
+
+                } else {
+
+                    // Recorremos las matrículas del estudiante.
+                    for (const enrollment of enrollments) {
+
+                        // Buscamos el nombre de la asignatura.
+                        const subject = currentSubjects.find(
+                            subject => Number(subject.id) === Number(enrollment.subjectId)
+                        );
+
+                        const enrollmentInfo = document.createElement("p");
+
+                        const subjectName = subject
+                            ? subject.name
+                            : "Subject " + enrollment.subjectId;
+
+                        enrollmentInfo.textContent =
+                            subjectName + ": " + enrollment.studyHours + " study hours";
+
+                        card.appendChild(enrollmentInfo);
+                    }
+                }
+
+            } else {
+
+                const errorMessage = document.createElement("p");
+                errorMessage.textContent = "Could not load enrolled subjects.";
+                card.appendChild(errorMessage);
+            }
+
+        } catch (error) {
+
+            const errorMessage = document.createElement("p");
+            errorMessage.textContent = "Could not load enrolled subjects.";
+            card.appendChild(errorMessage);
+        }
+
+        // Creamos la predicción.
         const prediction = document.createElement("p");
         prediction.className = "prediction";
-
-        // Le asignamos un identificador HTML único.
-        //
-        // Ejemplo: prediction-1 para el estudiante con ID 1.
         prediction.id = "prediction-" + student.id;
 
-        // Creamos un contenedor para los botones.
+        // Creamos el contenedor de botones.
         const actions = document.createElement("div");
         actions.className = "student-actions";
 
-        // Generamos los botones asociados al estudiante.
-        //
-        // Cada botón recibe:
-        // - Su texto.
-        // - El identificador del estudiante.
-        // - La función que ejecutará cuando se pulse.
-        const editButton = createButton(
-            "Edit",
-            student.id,
-            startEdit
-        );
-
-        const deleteButton = createButton(
-            "Delete",
-            student.id,
-            deleteStudent
-        );
-
+        const editButton = createButton("Edit", student.id, startEdit);
+        const deleteButton = createButton("Delete", student.id, deleteStudent);
         const predictionButton = createButton(
             "Predict grade",
             student.id,
             requestPrediction
         );
 
-        // Introducimos los botones dentro de su contenedor.
         actions.appendChild(editButton);
         actions.appendChild(deleteButton);
         actions.appendChild(predictionButton);
 
-        // Construimos la tarjeta del estudiante.
-        card.appendChild(name);
-        card.appendChild(hours);
+        // Terminamos de construir la tarjeta.
         card.appendChild(prediction);
         card.appendChild(actions);
 
-        // Añadimos la tarjeta a la lista visible del HTML.
         studentList.appendChild(card);
     }
 }
@@ -621,7 +831,8 @@ function startEdit(event) {
     // Rellenamos el formulario con sus datos.
     studentIdInput.value = student.id;
     nameInput.value = student.name;
-    studyHoursInput.value = student.studyHours;
+    // Ocultamos las opciones de matrícula durante la edición.
+    enrollmentList.classList.add("hidden");
 
     // Cambiamos el título para indicar que estamos editando.
     formTitle.textContent = "Edit student";
@@ -789,6 +1000,8 @@ function resetForm() {
 
     // Ocultamos el botón de cancelar edición.
     cancelEditButton.classList.add("hidden");
+    // Volvemos a mostrar las opciones de matrícula.
+    enrollmentList.classList.remove("hidden");
 }
 
 
