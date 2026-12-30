@@ -62,9 +62,15 @@ public class SubjectRepository {
         return subject;
     }
 
-    // Elimina una asignatura
+    // Da de baja una asignatura sin eliminarla del repositorio
     public boolean delete(int id) {
-        Subject removedSubject = subjects.remove(id);
-        return removedSubject != null;
+        Subject subject = subjects.get(id);
+
+        if (subject == null || !subject.isActive()) {
+            return false;
+        }
+
+        subject.setActive(false);
+        return true;
     }
 }

@@ -43,8 +43,17 @@ public class StudentRepository {
         return student;
     }
 
+    /*
+    Busca estudiante mediante su id, si no existe o está inactivo devuelve false,
+    si exite y está activo cambia su estado a inactivo. Devuelve true para indicar 
+    que la baja se realizó correctamente. (Realiza borrado lógico)
+    */ 
     public boolean delete(int id) {
-        Student removedStudent = students.remove(id);
-        return removedStudent != null;
+        Student student = students.get(id);
+        if (student == null || !student.isActive()){
+            return false;
+        }
+        student.setActive(false);
+        return true;
     }
 }

@@ -4,6 +4,7 @@ public class Subject {
     private int id;
     private String name;
     private Difficulty difficulty;
+    private boolean active = true;
 
     /* Creo constructor sin ID. Cuando registro una nueva asignatura todavía
     no conoces su ID. Ya que SubjectRepository es quien lo genera mediante setId()*/ 
@@ -30,6 +31,10 @@ public class Subject {
         return difficulty;
     }
 
+    public boolean isActive() {
+        return active;
+    }
+
     public void setId(int id) {
         this.id = id;
     }
@@ -38,4 +43,7 @@ public class Subject {
         this.name = name;
     }
 
+    public void setActive(boolean active) {
+        this.active = active;
+    }
 }

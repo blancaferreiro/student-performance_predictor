@@ -129,7 +129,7 @@ public class StudentController implements HttpHandler {
             //
             // Si no podemos convertir el identificador a entero,
             // devolvemos HTTP 400 (Bad Request).
-            sendError(exchange, 400, "Invalid student identifier");
+            sendError(exchange, 400, "Invalid identifier");
         }
     }
 
@@ -202,23 +202,28 @@ public class StudentController implements HttpHandler {
         }
 
         // CASO 3:
-        // La petición solicita la predicción de un estudiante.
-        //
+        // Predicción general de un estudiante.
         // Ejemplo: /students/1/prediction
-        if (parts.length == 4) {
+        if (parts.length == 4 && "prediction".equals(parts[3])) {
 
-            // Comprobamos que el último segmento sea "prediction".
-            if ("prediction".equals(parts[3])) {
+            int id = Integer.parseInt(parts[2]);
 
-                // Obtenemos el identificador del estudiante.
-                int id = Integer.parseInt(parts[2]);
-
-                // Delegamos en el método de predicciones.
-                handlePrediction(exchange, method, id);
-                return;
-            }
+            handlePrediction(exchange, method, id);
+            return;
         }
 
+        // CASO 4:
+        // Predicción de un estudiante para una asignatura y curso.
+        // Ejemplo: /students/1/prediction/2/2026-2027
+        if (parts.length == 6 && "prediction".equals(parts[3])) {
+
+            int studentId = Integer.parseInt(parts[2]);
+            int subjectId = Integer.parseInt(parts[4]);
+            String academicYear = parts[5];
+
+            handleSubjectPrediction(exchange, method, studentId, subjectId, academicYear);
+            return;
+        }
         // Si no reconocemos la ruta solicitada,
         // devolvemos HTTP 404 (Not Found).
         sendError(exchange, 404, "Route not found");
@@ -476,6 +481,7 @@ public class StudentController implements HttpHandler {
      * Gestiona las solicitudes de predicción de un estudiante.
      *
      * GET /students/{id}/prediction
+     * GET /students/{studentId}/prediction/{subjectId}/{academicYear}
      *
      * FLUJO DE LA PETICIÓN:
      *
@@ -507,7 +513,7 @@ public class StudentController implements HttpHandler {
         // Comprobamos que exista el estudiante solicitado.
         Student student = service.getStudent(id);
 
-        if (student == null) {
+        if (student == null || !student.isActive()) {
 
             // Si el estudiante no existe, devolvemos HTTP 404.
             sendError(exchange, 404, "Student not found");
@@ -578,6 +584,81 @@ public class StudentController implements HttpHandler {
             //
             // El controlador transforma el problema interno
             // en una respuesta HTTP comprensible para el navegador.
+            sendError(
+                    exchange,
+                    503,
+                    "Prediction service is unavailable"
+            );
+        }
+    }
+
+    /**
+     * Gestiona la predicción de un estudiante para una asignatura
+     * y curso académico concretos.
+     *
+     * GET /students/{studentId}/prediction/{subjectId}/{academicYear}
+     */
+    private void handleSubjectPrediction(
+            HttpExchange exchange,
+            String method,
+            int studentId,
+            int subjectId,
+            String academicYear) throws IOException {
+
+        // Para solicitar una predicción únicamente permitimos GET.
+        if (!"GET".equals(method)) {
+            sendError(exchange, 405, "Method not allowed");
+            return;
+        }
+
+        try {
+
+            // Solicitamos la predicción al servicio.
+            //
+            // StudentService comprobará que el estudiante,
+            // la matrícula y la asignatura existen y están activos.
+            //
+            // También enviará a Python las horas de esa matrícula
+            // y la dificultad de la asignatura.
+            Double predictedGrade = service.predictGradeForEnrollment(
+                    studentId,
+                    subjectId,
+                    academicYear
+            );
+
+            // Si el servicio devuelve null, no existe una matrícula
+            // activa válida para los datos solicitados.
+            if (predictedGrade == null) {
+                sendError(exchange, 404, "Active enrollment not found");
+                return;
+            }
+
+            // Construimos la respuesta JSON.
+            JsonObject response = new JsonObject();
+
+            response.addProperty("studentId", studentId);
+            response.addProperty("subjectId", subjectId);
+            response.addProperty("academicYear", academicYear);
+            response.addProperty("predictedGrade", predictedGrade);
+
+            // Enviamos la predicción al cliente.
+            sendJson(exchange, 200, gson.toJson(response));
+
+        } catch (InterruptedException exception) {
+
+            // Restauramos la marca de interrupción del hilo.
+            Thread.currentThread().interrupt();
+
+            sendError(
+                    exchange,
+                    503,
+                    "Prediction service is unavailable"
+            );
+
+        } catch (IOException exception) {
+
+            // Python no está disponible o ha ocurrido
+            // algún problema durante la comunicación.
             sendError(
                     exchange,
                     503,

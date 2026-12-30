@@ -8,6 +8,7 @@ public class Student {
     private int id;
     private String name;
     private double studyHours;
+    private boolean active = true;
 
     public Student() {
     }
@@ -41,4 +42,14 @@ public class Student {
     public void setStudyHours(double studyHours) {
         this.studyHours = studyHours;
     }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    
 }

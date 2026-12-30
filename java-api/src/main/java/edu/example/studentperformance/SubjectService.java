@@ -7,9 +7,11 @@ import java.util.List;
  */
 public class SubjectService {
     private final SubjectRepository repository;
+    private final EnrollmentRepository enrollmentRepository;
 
-    public SubjectService(SubjectRepository repository) {
+    public SubjectService(SubjectRepository repository, EnrollmentRepository enrollmentRepository) {
         this.repository = repository;
+        this.enrollmentRepository = enrollmentRepository;
     }
 
     public List<Subject> getAllSubjects() {
@@ -39,7 +41,8 @@ public class SubjectService {
         if (!isValid(subject)) {
             return null;
         }
-        if (repository.findById(id) == null){
+        Subject currentSubject = repository.findById(id);
+        if (currentSubject == null || !currentSubject.isActive()){
             return null;
         }
         // Eliminamos espacios al inicio y al final
@@ -52,7 +55,13 @@ public class SubjectService {
         return repository.update(id, subject);
     }
 
+    // Da de baja la asignatura y todas sus matrículas
     public boolean deleteSubject(int id) {
+        Subject subject = repository.findById(id);
+        if (subject == null || !subject.isActive()){
+            return false;
+        }
+        enrollmentRepository.deactivateBySubjectId(id);
         return repository.delete(id);
     }
 

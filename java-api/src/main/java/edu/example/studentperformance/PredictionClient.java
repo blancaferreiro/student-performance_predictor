@@ -25,10 +25,13 @@ public class PredictionClient {
         gson = new Gson();
     }
 
-    public double requestPrediction(double studyHours) throws IOException, InterruptedException {
+    // Añado al método la dificultad
+    public double requestPrediction(double studyHours, Difficulty difficulty) throws IOException, InterruptedException {
         // El nombre study_hours forma parte del contrato JSON de la API de Python.
         JsonObject requestData = new JsonObject();
         requestData.addProperty("study_hours", studyHours);
+        // Añadimos la dificultad al JSON (ponemos .name() porque Difficulty es un enum)
+        requestData.addProperty("difficulty", difficulty.name());
 
         // El constructor se configura paso a paso para que cada parte sea visible.
         URI predictionUri = URI.create(serviceUrl + "/predict");

@@ -38,3 +38,13 @@ DELETE http://localhost:8080/students/1
 
 ### Predict student performance
 GET http://localhost:8080/students/1/prediction
+
+###
+
+### Predict student performance for a subject
+GET http://localhost:8080/students/1/prediction/2/2026-2027
+
+###
+
+### List all subjects
+GET http://localhost:8080/subjects
