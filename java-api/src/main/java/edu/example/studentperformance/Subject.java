@@ -6,6 +6,10 @@ public class Subject {
     private Difficulty difficulty;
     private boolean active = true;
 
+    // Constructor vacío para facilitar la deserialización con Gson.
+    public Subject() {
+    }
+
     /* Creo constructor sin ID. Cuando registro una nueva asignatura todavía
     no conoces su ID. Ya que SubjectRepository es quien lo genera mediante setId()*/ 
     public Subject(String name, Difficulty difficulty) {

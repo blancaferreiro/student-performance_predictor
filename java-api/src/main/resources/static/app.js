@@ -35,6 +35,16 @@ const formTitle = document.getElementById("form-title");
 const cancelEditButton = document.getElementById("cancel-edit");
 const studentList = document.getElementById("student-list");
 const message = document.getElementById("message");
+// Elementos del formulario de asignaturas
+const subjectForm = document.getElementById("subject-form");
+const subjectNameInput = document.getElementById("subject-name");
+const subjectDifficultyInput = document.getElementById("subject-difficulty");
+const saveSubjectButton = document.getElementById("save-subject");
+const subjectList = document.getElementById("subject-list");
+const subjectMessage = document.getElementById("subject-message");
+
+// Lista de asignaturas obtenidas del servidor
+let currentSubjects = [];
 
 // Array que contiene los estudiantes obtenidos del servidor.
 //
@@ -52,6 +62,8 @@ let currentStudents = [];
 //
 // Cuando el usuario envía el formulario, llamamos a saveStudent.
 form.addEventListener("submit", saveStudent);
+// Cuando se envía el formulario de asignaturas
+subjectForm.addEventListener("submit", saveSubject);
 
 // Cuando pulsa el botón de cancelar, restauramos el formulario.
 cancelEditButton.addEventListener("click", resetForm);
@@ -59,6 +71,8 @@ cancelEditButton.addEventListener("click", resetForm);
 // Al cargar el JavaScript, solicitamos los estudiantes a Java.
 // Esto permite mostrar los estudiantes existentes al abrir la web.
 loadStudents();
+// Al cargar la página, también solicitamos las asignaturas.
+loadSubjects();
 
 
 // ============================================================
@@ -225,6 +239,172 @@ async function saveStudent(event) {
     }
 }
 
+// ============================================================
+// CONSULTAR ASIGNATURAS: GET /subjects
+// ============================================================
+
+async function loadSubjects() {
+
+    try {
+
+        // Solicitamos las asignaturas a la API Java.
+        const response = await fetch("/subjects");
+
+        if (!response.ok) {
+            throw new Error("Could not load subjects");
+        }
+
+        // Convertimos la respuesta JSON en un array.
+        const subjects = await response.json();
+
+        // Guardamos las asignaturas recibidas.
+        currentSubjects = subjects;
+
+        // Mostramos únicamente las asignaturas activas.
+        const activeSubjects = subjects.filter(
+            subject => subject.active
+        );
+
+        renderSubjects(activeSubjects);
+
+    } catch (error) {
+
+        showSubjectMessage("Could not load subjects.", true);
+    }
+}
+
+// ============================================================
+// MOSTRAR ASIGNATURAS EN LA PÁGINA HTML
+// ============================================================
+
+function renderSubjects(subjects) {
+
+    // Eliminamos las tarjetas anteriores.
+    subjectList.replaceChildren();
+
+    // Comprobamos si no hay asignaturas.
+    if (subjects.length === 0) {
+
+        const emptyMessage = document.createElement("p");
+        emptyMessage.textContent = "No subjects yet.";
+
+        subjectList.appendChild(emptyMessage);
+        return;
+    }
+
+    // Recorremos todas las asignaturas.
+    for (let index = 0; index < subjects.length; index++) {
+
+        const subject = subjects[index];
+
+        // Creamos una tarjeta para la asignatura.
+        const card = document.createElement("article");
+        card.className = "student-card";
+
+        // Mostramos el nombre.
+        const name = document.createElement("strong");
+        name.textContent = subject.name;
+
+        // Convertimos el valor del enum a una etiqueta legible.
+        const difficulty = document.createElement("p");
+
+        if (subject.difficulty === "FACIL") {
+            difficulty.textContent = "Difficulty: Easy";
+        } else if (subject.difficulty === "MEDIA") {
+            difficulty.textContent = "Difficulty: Medium";
+        } else {
+            difficulty.textContent = "Difficulty: Hard";
+        }
+
+        // Añadimos los elementos a la tarjeta.
+        card.appendChild(name);
+        card.appendChild(difficulty);
+
+        // Añadimos la tarjeta al listado.
+        subjectList.appendChild(card);
+    }
+}
+
+// ============================================================
+// REGISTRAR ASIGNATURAS: POST /subjects
+// ============================================================
+
+async function saveSubject(event) {
+
+    // Evitamos que el formulario recargue la página.
+    event.preventDefault();
+
+    // Obtenemos los datos del formulario.
+    const name = subjectNameInput.value.trim();
+    const difficulty = subjectDifficultyInput.value;
+
+    // Comprobamos que el nombre no esté vacío.
+    if (name === "") {
+        showSubjectMessage("Please enter a subject name.", true);
+        subjectNameInput.focus();
+        return;
+    }
+
+    // Comprobamos que se haya seleccionado una dificultad.
+    if (difficulty === "") {
+        showSubjectMessage("Please select a difficulty.", true);
+        subjectDifficultyInput.focus();
+        return;
+    }
+    // Evitamos que se envíe el formulario varias veces
+    saveSubjectButton.disabled = true;
+    try {
+
+        // Enviamos la asignatura a la API Java.
+        const response = await fetch("/subjects", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name: name,
+                difficulty: difficulty
+            })
+        });
+
+        // Si el servidor devuelve un error, mostramos su mensaje.
+        if (!response.ok) {
+            const errorData = await response.json();
+            showSubjectMessage(errorData.error || "Could not save subject.", true);
+            return;
+        }
+
+        // Limpiamos el formulario.
+        subjectForm.reset();
+
+        // Mostramos un mensaje de confirmación.
+        showSubjectMessage("Subject saved successfully.", false);
+
+        // Actualizamos el listado de asignaturas.
+        await loadSubjects();
+
+    } catch (error) {
+
+        showSubjectMessage("Could not save the subject.", true);
+    } finally {
+        saveSubjectButton.disabled = false;
+    }
+}
+
+// ============================================================
+// MOSTRAR MENSAJES DE ASIGNATURAS
+// ============================================================
+
+function showSubjectMessage(text, isError) {
+
+    subjectMessage.textContent = text;
+
+    if (isError) {
+        subjectMessage.classList.add("error");
+    } else {
+        subjectMessage.classList.remove("error");
+    }
+}
 
 // ============================================================
 // 5. MOSTRAR LOS ESTUDIANTES EN LA PÁGINA HTML

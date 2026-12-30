@@ -11,10 +11,13 @@
         <h1>Student Performance Predictor</h1>
         <p class="introduction">Manage students and explore a fictional teaching-only grade prediction.</p>
 
+        <!-- Student management -->
         <section class="panel">
             <h2 id="form-title">Add student</h2>
+
             <form id="student-form">
                 <input id="student-id" type="hidden">
+
                 <label for="student-name">Name</label>
                 <input id="student-name" type="text" required>
 
@@ -26,6 +29,7 @@
                     <button id="cancel-edit" class="secondary hidden" type="button">Cancel edit</button>
                 </div>
             </form>
+
             <p id="message" role="status"></p>
         </section>
 
@@ -33,7 +37,37 @@
             <h2>Students</h2>
             <div id="student-list"></div>
         </section>
+
+        <!-- Subject management -->
+        <section class="panel">
+            <h2>Add subject</h2>
+
+            <form id="subject-form">
+                <label for="subject-name">Subject name</label>
+                <input id="subject-name" type="text" required>
+
+                <label for="subject-difficulty">Difficulty</label>
+                <select id="subject-difficulty" required>
+                    <option value="">Select difficulty</option>
+                    <option value="FACIL">Easy</option>
+                    <option value="MEDIA">Medium</option>
+                    <option value="DIFICIL">Hard</option>
+                </select>
+
+                <div class="form-actions">
+                    <button id="save-subject" type="submit">Save subject</button>
+                </div>
+            </form>
+
+            <p id="subject-message" role="status"></p>
+        </section>
+
+        <section class="panel">
+            <h2>Subjects</h2>
+            <div id="subject-list"></div>
+        </section>
     </main>
+
     <script src="/app.js"></script>
 </body>
 </html>

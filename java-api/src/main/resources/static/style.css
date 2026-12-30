@@ -34,7 +34,8 @@ form {
     gap: 10px;
 }
 
-input {
+input,
+select {
     max-width: 360px;
     padding: 9px;
     border: 1px solid #9fb2c3;
@@ -62,16 +63,19 @@ button.secondary {
     margin-top: 8px;
 }
 
-.student-card {
+.student-card,
+.subject-card {
     padding: 14px 0;
     border-bottom: 1px solid #dce6ee;
 }
 
-.student-card:last-child {
+.student-card:last-child,
+.subject-card:last-child {
     border-bottom: 0;
 }
 
-.student-card p {
+.student-card p,
+.subject-card p {
     margin: 4px 0;
 }
 
