@@ -55,13 +55,14 @@ public class SubjectService {
         return repository.update(id, subject);
     }
 
-    // Da de baja la asignatura y todas sus matrículas
+    // Da de baja la asignatura sin eliminar sus matrículas históricas
     public boolean deleteSubject(int id) {
         Subject subject = repository.findById(id);
-        if (subject == null || !subject.isActive()){
+
+        if (subject == null || !subject.isActive()) {
             return false;
         }
-        enrollmentRepository.deactivateBySubjectId(id);
+
         return repository.delete(id);
     }
 

@@ -36,6 +36,11 @@ DELETE http://localhost:8080/students/1
 
 ###
 
+### Deactivate a subject
+DELETE http://localhost:8080/subjects/1
+
+###
+
 ### Predict student performance
 GET http://localhost:8080/students/1/prediction
 
@@ -48,3 +53,42 @@ GET http://localhost:8080/students/1/prediction/2/2026-2027
 
 ### List all subjects
 GET http://localhost:8080/subjects
+
+###
+
+### Get student enrollments
+GET http://localhost:8080/enrollments/1
+
+###
+
+### Create subject
+POST http://localhost:8080/subjects
+Content-Type: application/json
+
+{
+    "name": "Algoritmos",
+    "difficulty": "MEDIA"
+}
+
+### Create student
+POST http://localhost:8080/students
+Content-Type: application/json
+
+{
+    "name": "Alumno de prueba",
+    "studyHours": 10
+}
+
+### Enroll student in subject
+POST http://localhost:8080/enrollments
+Content-Type: application/json
+
+{
+    "studentId": 1,
+    "subjectId": 1,
+    "academicYear": "2026-2027",
+    "studyHours": 50
+}
+
+### Deactivate a subject
+DELETE http://localhost:8080/subjects/1
