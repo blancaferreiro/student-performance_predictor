@@ -1765,6 +1765,12 @@ async function requestEnrollmentPrediction(enrollment, result) {
             `/students/${enrollment.studentId}/prediction/${enrollment.subjectId}/${encodeURIComponent(enrollment.academicYear)}?strategy=${strategy}`
         );
 
+        if (response.status === 404) {
+            result.textContent =
+                "Cannot calculate prediction: this enrollment is inactive or does not exist.";
+            return;
+        }
+
         if (!response.ok) {
             throw new Error("Could not calculate prediction.");
         }
