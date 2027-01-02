@@ -36,6 +36,8 @@
 
                 <div id="enrollment-list"></div>
                 <div class="form-actions">
+                    <button type="submit">Save student</button>
+
                     <button id="cancel-edit" class="secondary hidden" type="button">
                         Cancel edit
                     </button>
@@ -126,6 +128,27 @@
             <div id="history-list"></div>
 
             <p id="history-message" role="status"></p>
+        </section>
+        <!-- Academic reports -->
+        <section class="panel">
+            <h2>Academic reports</h2>
+
+            <label for="report-student">Select student</label>
+            <select id="report-student">
+                <option value="">Select a student</option>
+            </select>
+
+            <div class="form-actions">
+                <button id="download-csv" type="button">
+                    Download CSV
+                </button>
+
+                <button id="download-json" type="button">
+                    Download JSON
+                </button>
+            </div>
+
+            <p id="report-message" role="status"></p>
         </section>
     </main>
     <script src="/app.js"></script>

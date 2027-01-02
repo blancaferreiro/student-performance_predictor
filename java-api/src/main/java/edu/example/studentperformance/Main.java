@@ -29,8 +29,9 @@ public class Main {
         PythonReportClient pythonReportClient = new PythonReportClient();
         ReportGenerator reportGenerator = new PythonReportAdapter(pythonReportClient);
 
-        // Servicio de informes
-        ReportService reportService = new ReportService(repository, enrollmentRepository, subjectRepository, reportGenerator);
+        // Fachada que coordina la generación de informes académicos
+        AcademicReportFacade academicReportFacade = new AcademicReportFacade(repository, enrollmentRepository, subjectRepository, reportGenerator
+        );
         // Creamos los controladores
         StudentController studentController = new StudentController(studentService);
         SubjectController subjectController = new SubjectController(subjectService);
@@ -38,7 +39,7 @@ public class Main {
         CourseSubjectService courseSubjectService = new CourseSubjectService(courseSubjectRepository, courseRepository, subjectRepository);
         CourseSubjectController courseSubjectController = new CourseSubjectController(courseSubjectService);
         CourseController courseController = new CourseController(courseService, courseSubjectController);
-        ReportController reportController = new ReportController(reportService);
+        ReportController reportController = new ReportController(academicReportFacade);
 
         // Creación del servidor HTTP
         HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);

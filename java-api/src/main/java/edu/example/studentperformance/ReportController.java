@@ -11,11 +11,11 @@ import java.io.OutputStream;
 // Controlador encargado de gestionar las peticiones de informes académicos.
 public class ReportController implements HttpHandler {
 
-    private final ReportService reportService;
+    private final AcademicReportFacade academicReportFacade;
     private final Gson gson;
 
-    public ReportController(ReportService reportService) {
-        this.reportService = reportService;
+    public ReportController(AcademicReportFacade academicReportFacade) {
+        this.academicReportFacade = academicReportFacade;
         this.gson = new Gson();
     }
 
@@ -40,10 +40,12 @@ public class ReportController implements HttpHandler {
             int studentId = Integer.parseInt(parts[2]);
             String format = parts[3].trim().toUpperCase();
 
-            String report = reportService.createReport(studentId, format);
+            String report = academicReportFacade.generateReport(
+                    studentId, format
+            );
 
             if (report == null) {
-                sendError(exchange, 404, "Student not found");
+                sendError(exchange, 404, "Student not found or inactive");
                 return;
             }
 
@@ -54,11 +56,6 @@ public class ReportController implements HttpHandler {
             } else {
                 contentType = "application/json; charset=utf-8";
             }
-
-            exchange.getResponseHeaders().set(
-                    "Content-Type",
-                    contentType
-            );
 
             exchange.getResponseHeaders().set(
                     "Content-Disposition",
@@ -106,7 +103,9 @@ public class ReportController implements HttpHandler {
                 contentType
         );
 
-        byte[] responseBytes = response.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] responseBytes = response.getBytes(
+                java.nio.charset.StandardCharsets.UTF_8
+        );
 
         exchange.sendResponseHeaders(statusCode, responseBytes.length);
 

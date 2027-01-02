@@ -59,6 +59,11 @@ const courseMessage = document.getElementById("course-message");
 const historyStudent = document.getElementById("history-student");
 const historyList = document.getElementById("history-list");
 const historyMessage = document.getElementById("history-message");
+// Elementos de descarga de informes académicos
+const reportStudent = document.getElementById("report-student");
+const downloadCsvButton = document.getElementById("download-csv");
+const downloadJsonButton = document.getElementById("download-json");
+const reportMessage = document.getElementById("report-message");
 
 // Lista de asignaturas obtenidas del servidor
 let currentSubjects = [];
@@ -107,6 +112,14 @@ cancelCourseEditButton.addEventListener("click", resetCourseForm);
 // Evento del selector de curso para las matrículas
 enrollmentCourse.addEventListener("change", loadEnrollmentSubjects);
 historyStudent.addEventListener("change", loadStudentHistory);
+
+downloadCsvButton.addEventListener("click", () => {
+    downloadAcademicReport("CSV");
+});
+
+downloadJsonButton.addEventListener("click", () => {
+    downloadAcademicReport("JSON");
+});
 
 // Al cargar la página, obtenemos los datos necesarios.
 async function initializePage() {
@@ -190,12 +203,14 @@ async function loadStudents() {
         // En este caso obtenemos un array de estudiantes.
         const students = await response.json();
 
-        // Guardamos la lista recibida en una variable local.
+        // Guardamos la lista recibida del servidor.
         currentStudents = students;
-        loadHistoryStudents();
 
-        // Llamamos a la función encargada de mostrar
-        // los estudiantes en el HTML.
+        // Actualizamos los selectores de estudiantes.
+        loadHistoryStudents();
+        loadReportStudents();
+
+        // Mostramos los estudiantes en la página.
         await renderStudents(students);
 
     } catch (error) {
@@ -1620,6 +1635,18 @@ function loadHistoryStudents() {
     }
 }
 
+function loadReportStudents() {
+    reportStudent.replaceChildren(
+        new Option("Select a student", "")
+    );
+
+    for (const student of currentStudents) {
+        reportStudent.appendChild(
+            new Option(student.name, student.id)
+        );
+    }
+}
+
 // ============================================================
 // CARGAR HISTORIAL ACADÉMICO DE UN ESTUDIANTE
 // ============================================================
@@ -1766,5 +1793,79 @@ async function editEnrollmentGrade(enrollment) {
     } catch (error) {
         alert("Error saving grade.");
         console.error(error);
+    }
+}
+
+async function downloadAcademicReport(format) {
+    const studentId = reportStudent.value;
+
+    reportMessage.textContent = "";
+    reportMessage.classList.remove("error");
+
+    if (!studentId) {
+        showReportMessage("Please select a student.", true);
+        return;
+    }
+
+    const button = format === "CSV"
+        ? downloadCsvButton
+        : downloadJsonButton;
+
+    button.disabled = true;
+
+    try {
+        const response = await fetch(
+            `/reports/${studentId}/${format}`
+        );
+
+        if (!response.ok) {
+            let errorMessage = "Could not generate the report.";
+
+            try {
+                const errorData = await response.json();
+                errorMessage = errorData.error || errorMessage;
+            } catch (error) {
+                // La respuesta puede no estar en formato JSON.
+            }
+
+            showReportMessage(errorMessage, true);
+            return;
+        }
+
+        const blob = await response.blob();
+        const downloadUrl = window.URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+        link.href = downloadUrl;
+        link.download = `academic-report.${format.toLowerCase()}`;
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        window.URL.revokeObjectURL(downloadUrl);
+
+        showReportMessage(
+            `${format} report downloaded successfully.`,
+            false
+        );
+
+    } catch (error) {
+        showReportMessage(
+            "Could not connect to the report service.",
+            true
+        );
+    } finally {
+        button.disabled = false;
+    }
+}
+
+function showReportMessage(message, isError) {
+    reportMessage.textContent = message;
+
+    if (isError) {
+        reportMessage.classList.add("error");
+    } else {
+        reportMessage.classList.remove("error");
     }
 }
