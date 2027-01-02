@@ -1,3 +1,4 @@
+-- Tabla de estudiantes
 CREATE TABLE IF NOT EXISTS students (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
@@ -5,6 +6,7 @@ CREATE TABLE IF NOT EXISTS students (
     active BOOLEAN NOT NULL DEFAULT TRUE
 );
 
+-- Tabla de asignaturas
 CREATE TABLE IF NOT EXISTS subjects (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
@@ -12,6 +14,34 @@ CREATE TABLE IF NOT EXISTS subjects (
     active BOOLEAN NOT NULL DEFAULT TRUE
 );
 
+-- Tabla de cursos académicos
+CREATE TABLE IF NOT EXISTS courses (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(20) NOT NULL UNIQUE,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+
+    CONSTRAINT chk_course_dates
+        CHECK (end_date > start_date)
+);
+
+-- Tabla intermedia entre cursos y asignaturas
+CREATE TABLE IF NOT EXISTS course_subjects (
+    course_id INT NOT NULL,
+    subject_id INT NOT NULL,
+
+    PRIMARY KEY (course_id, subject_id),
+
+    CONSTRAINT fk_course_subject_course
+        FOREIGN KEY (course_id) REFERENCES courses(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_course_subject_subject
+        FOREIGN KEY (subject_id) REFERENCES subjects(id)
+        ON DELETE RESTRICT
+);
+
+-- Tabla de matrículas
 CREATE TABLE IF NOT EXISTS enrollments (
     student_id INT NOT NULL,
     subject_id INT NOT NULL,
@@ -25,5 +55,10 @@ CREATE TABLE IF NOT EXISTS enrollments (
         FOREIGN KEY (student_id) REFERENCES students(id),
 
     CONSTRAINT fk_enrollment_subject
-        FOREIGN KEY (subject_id) REFERENCES subjects(id)
+        FOREIGN KEY (subject_id) REFERENCES subjects(id),
+
+    CONSTRAINT fk_enrollment_course
+        FOREIGN KEY (academic_year) REFERENCES courses(name)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
 );

@@ -37,6 +37,7 @@ const studentList = document.getElementById("student-list");
 const message = document.getElementById("message");
 // Permitirá generar las casillas de asignaturas y sus campos de horas dentro del formulario
 const enrollmentList = document.getElementById("enrollment-list");
+const enrollmentCourse = document.getElementById("enrollment-course");
 // Elementos del formulario de asignaturas
 const subjectForm = document.getElementById("subject-form");
 const subjectNameInput = document.getElementById("subject-name");
@@ -44,9 +45,21 @@ const subjectDifficultyInput = document.getElementById("subject-difficulty");
 const saveSubjectButton = document.getElementById("save-subject");
 const subjectList = document.getElementById("subject-list");
 const subjectMessage = document.getElementById("subject-message");
+// Elementos del formulario de cursos
+const courseForm = document.getElementById("course-form");
+const courseIdInput = document.getElementById("course-id");
+const courseNameInput = document.getElementById("course-name");
+const courseStartDateInput = document.getElementById("course-start-date");
+const courseEndDateInput = document.getElementById("course-end-date");
+const courseFormTitle = document.getElementById("course-form-title");
+const cancelCourseEditButton = document.getElementById("cancel-course-edit");
+const courseList = document.getElementById("course-list");
+const courseMessage = document.getElementById("course-message");
 
 // Lista de asignaturas obtenidas del servidor
 let currentSubjects = [];
+// Lista de cursos obtenidos del servidor
+let currentCourses = [];
 
 // Array que contiene los estudiantes obtenidos del servidor.
 //
@@ -62,6 +75,13 @@ let currentStudents = [];
 // addEventListener() permite ejecutar una función cuando
 // ocurre un determinado evento sobre un elemento HTML.
 //
+
+console.log("form:", form);
+console.log("subjectForm:", subjectForm);
+console.log("cancelEditButton:", cancelEditButton);
+console.log("courseForm:", courseForm);
+console.log("cancelCourseEditButton:", cancelCourseEditButton);
+
 // Cuando el usuario envía el formulario, llamamos a saveStudent.
 form.addEventListener("submit", saveStudent);
 // Cuando se envía el formulario de asignaturas
@@ -70,15 +90,63 @@ subjectForm.addEventListener("submit", saveSubject);
 // Cuando pulsa el botón de cancelar, restauramos el formulario.
 cancelEditButton.addEventListener("click", resetForm);
 
-// Al cargar la página, primero obtenemos las asignaturas
-// y después los estudiantes con sus respectivas matrículas.
+console.log("form:", form);
+console.log("subjectForm:", subjectForm);
+console.log("cancelEditButton:", cancelEditButton);
+console.log("courseForm:", courseForm);
+console.log("cancelCourseEditButton:", cancelCourseEditButton);
+
+// Eventos del formulario de cursos
+courseForm.addEventListener("submit", saveCourse);
+cancelCourseEditButton.addEventListener("click", resetCourseForm);
+
+// Evento del selector de curso para las matrículas
+enrollmentCourse.addEventListener("change", loadEnrollmentSubjects);
+
+// Al cargar la página, obtenemos los datos necesarios.
 async function initializePage() {
     await loadSubjects();
+    await loadCourses();
     await loadStudents();
 }
 
 initializePage();
 
+// ============================================================
+// CONSULTAR CURSOS: GET /courses
+// ============================================================
+
+async function loadCourses() {
+    try {
+        const response = await fetch("/courses");
+
+        if (!response.ok) {
+            throw new Error("Could not load courses");
+        }
+
+        const courses = await response.json();
+
+        // Guardamos los cursos recibidos del servidor.
+        currentCourses = courses;
+
+        // Cargamos los cursos en el selector de matrículas.
+        enrollmentCourse.replaceChildren(
+            new Option("Select a course", "")
+        );
+
+        for (const course of courses) {
+            enrollmentCourse.appendChild(
+                new Option(course.name, course.id)
+            );
+        }
+
+        // Mostramos los cursos en la página.
+        await renderCourses(courses);
+
+    } catch (error) {
+        showCourseMessage("Could not load courses.", true);
+    }
+}
 // ============================================================
 // 3. CONSULTAR ESTUDIANTES: GET /students
 // ============================================================
@@ -252,7 +320,11 @@ if (id === "") {
     savedStudent = await response.json();
 
     // Obtenemos el curso académico actual.
-    const academicYear = getCurrentAcademicYear();
+    const course = currentCourses.find(
+        course => String(course.id) === enrollmentCourse.value
+    );
+
+const academicYear = course.name;
 
     // Creamos las matrículas seleccionadas.
     for (const enrollment of selectedEnrollments) {
@@ -330,8 +402,6 @@ async function loadSubjects() {
         );
 
         renderSubjects(activeSubjects);
-        renderEnrollmentOptions(activeSubjects);
-
     } catch (error) {
 
         showSubjectMessage("Could not load subjects.", true);
@@ -831,8 +901,11 @@ function startEdit(event) {
     // Rellenamos el formulario con sus datos.
     studentIdInput.value = student.id;
     nameInput.value = student.name;
+    studyHoursInput.value = student.studyHours;
     // Ocultamos las opciones de matrícula durante la edición.
     enrollmentList.classList.add("hidden");
+    enrollmentCourse.classList.add("hidden");
+    enrollmentCourse.disabled = true;
 
     // Cambiamos el título para indicar que estamos editando.
     formTitle.textContent = "Edit student";
@@ -1000,8 +1073,11 @@ function resetForm() {
 
     // Ocultamos el botón de cancelar edición.
     cancelEditButton.classList.add("hidden");
-    // Volvemos a mostrar las opciones de matrícula.
+    /// Volvemos a mostrar las opciones de matrícula.
     enrollmentList.classList.remove("hidden");
+    enrollmentCourse.classList.remove("hidden");
+    enrollmentCourse.disabled = false;
+    enrollmentList.replaceChildren();
 }
 
 
@@ -1057,5 +1133,466 @@ function showMessage(text, isError) {
 
         // Eliminamos la clase CSS de error.
         message.classList.remove("error");
+    }
+}
+
+// ============================================================
+// CREAR BOTONES PARA LOS CURSOS
+// ============================================================
+
+function createCourseButton(label, courseId, clickHandler) {
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.dataset.courseId = String(courseId);
+
+    button.addEventListener("click", clickHandler);
+
+    return button;
+}
+
+// ============================================================
+// MOSTRAR CURSOS Y SUS ASIGNATURAS
+// ============================================================
+
+async function renderCourses(courses) {
+
+    // Limpiamos el listado anterior.
+    courseList.replaceChildren();
+
+    // Comprobamos si no hay cursos.
+    if (courses.length === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.textContent = "No courses yet.";
+        courseList.appendChild(emptyMessage);
+        return;
+    }
+
+    // Recorremos los cursos recibidos del servidor.
+    for (const course of courses) {
+
+        const card = document.createElement("article");
+        card.className = "student-card";
+
+        const name = document.createElement("strong");
+        name.textContent = course.name;
+
+        const dates = document.createElement("p");
+        dates.textContent =
+            "From " + course.startDate + " to " + course.endDate;
+
+        // Creamos el apartado de asignaturas.
+        const subjectsTitle = document.createElement("h3");
+        subjectsTitle.textContent = "Subjects";
+
+        const subjectsList = document.createElement("ul");
+        let relations = [];
+
+        // Consultamos las asignaturas asociadas a este curso.
+        try {
+            const response = await fetch(
+                "/courses/" + course.id + "/subjects"
+            );
+
+            if (!response.ok) {
+                throw new Error("Could not load course subjects");
+            }
+
+            relations = await response.json();
+
+            if (relations.length === 0) {
+                const emptySubject = document.createElement("li");
+                emptySubject.textContent = "No subjects assigned.";
+                subjectsList.appendChild(emptySubject);
+            } else {
+                for (const relation of relations) {
+
+                    const subject = currentSubjects.find(
+                        subject => Number(subject.id) === Number(relation.subjectId)
+                    );
+
+                    const item = document.createElement("li");
+
+                    const subjectName = document.createElement("span");
+                    subjectName.textContent = subject
+                        ? subject.name
+                        : "Subject " + relation.subjectId;
+
+                    const removeButton = document.createElement("button");
+                    removeButton.type = "button";
+                    removeButton.textContent = "Remove";
+                    removeButton.dataset.courseId = course.id;
+                    removeButton.dataset.subjectId = relation.subjectId;
+                    removeButton.addEventListener("click", removeSubjectFromCourse);
+
+                    item.appendChild(subjectName);
+                    item.appendChild(removeButton);
+
+                    subjectsList.appendChild(item);
+                }
+            }
+
+        } catch (error) {
+            const errorItem = document.createElement("li");
+            errorItem.textContent = "Could not load subjects.";
+            subjectsList.appendChild(errorItem);
+        }
+
+        // Botones para editar y eliminar.
+        const actions = document.createElement("div");
+        actions.className = "student-actions";
+
+        const editButton = createCourseButton(
+            "Edit",
+            course.id,
+            startCourseEdit
+        );
+
+        const deleteButton = createCourseButton(
+            "Delete",
+            course.id,
+            deleteCourse
+        );
+
+        actions.appendChild(editButton);
+        actions.appendChild(deleteButton);
+
+        // Añadimos todos los elementos a la tarjeta.
+        card.appendChild(name);
+        card.appendChild(dates);
+        card.appendChild(subjectsTitle);
+        card.appendChild(subjectsList);
+        // Selector para añadir asignaturas al curso.
+        const subjectSelect = document.createElement("select");
+
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "";
+        defaultOption.textContent = "Select a subject";
+        subjectSelect.appendChild(defaultOption);
+
+        // Obtenemos las asignaturas que todavía no pertenecen al curso.
+        const assignedIds = relations.map(relation => relation.subjectId);
+
+        const availableSubjects = currentSubjects.filter(subject =>
+            subject.active && !assignedIds.includes(subject.id)
+        );
+
+        for (const subject of availableSubjects) {
+            const option = document.createElement("option");
+            option.value = subject.id;
+            option.textContent = subject.name;
+            subjectSelect.appendChild(option);
+        }
+
+        // Botón para añadir la asignatura.
+        const addSubjectButton = document.createElement("button");
+        addSubjectButton.type = "button";
+        addSubjectButton.textContent = "Add subject";
+        addSubjectButton.dataset.courseId = course.id;
+        addSubjectButton.addEventListener("click", addSubjectToCourse);
+
+        card.appendChild(subjectSelect);
+        card.appendChild(addSubjectButton);
+                card.appendChild(actions);
+
+        courseList.appendChild(card);
+    }
+}
+
+// ============================================================
+// MOSTRAR MENSAJES DE CURSOS
+// ============================================================
+
+function showCourseMessage(text, isError) {
+
+    courseMessage.textContent = text;
+
+    if (isError) {
+        courseMessage.classList.add("error");
+    } else {
+        courseMessage.classList.remove("error");
+    }
+}
+
+// ============================================================
+// CREAR O ACTUALIZAR CURSOS: POST / PUT
+// ============================================================
+
+async function saveCourse(event) {
+
+    console.log("Se ha ejecutado saveCourse");
+    // Evitamos que el formulario recargue la página.
+    event.preventDefault();
+
+    // Obtenemos los datos del formulario.
+    const id = courseIdInput.value;
+    const name = courseNameInput.value.trim();
+    const startDate = courseStartDateInput.value;
+    const endDate = courseEndDateInput.value;
+
+    // Comprobamos que la fecha final sea posterior a la inicial.
+    if (endDate <= startDate) {
+        showCourseMessage("End date must be after start date.", true);
+        return;
+    }
+
+    // Construimos el objeto que enviaremos a Java.
+    const course = {
+        name: name,
+        startDate: startDate,
+        endDate: endDate
+    };
+
+    // Decidimos si creamos o actualizamos.
+    const url = id === "" ? "/courses" : "/courses/" + id;
+    const method = id === "" ? "POST" : "PUT";
+
+    const saveButton = document.getElementById("save-course");
+    saveButton.disabled = true;
+
+    try {
+        const response = await fetch(url, {
+            method: method,
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(course)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            showCourseMessage(
+                errorData.error || "Could not save course.",
+                true
+            );
+            return;
+        }
+
+        // Restauramos el formulario.
+        resetCourseForm();
+
+        if (id === "") {
+            showCourseMessage("Course created successfully.", false);
+        } else {
+            showCourseMessage("Course updated successfully.", false);
+        }
+
+        // Actualizamos la lista de cursos.
+        await loadCourses();
+
+    } catch (error) {
+        showCourseMessage("Could not save the course.", true);
+    } finally {
+        saveButton.disabled = false;
+    }
+}
+
+// ============================================================
+// PREPARAR LA EDICIÓN DE UN CURSO
+// ============================================================
+
+function startCourseEdit(event) {
+
+    const courseId = event.currentTarget.dataset.courseId;
+
+    // Buscamos el curso en la lista local.
+    const course = currentCourses.find(
+        course => String(course.id) === courseId
+    );
+
+    if (!course) {
+        showCourseMessage("Course not found.", true);
+        return;
+    }
+
+    // Rellenamos el formulario con sus datos.
+    courseIdInput.value = course.id;
+    courseNameInput.value = course.name;
+    courseStartDateInput.value = course.startDate;
+    courseEndDateInput.value = course.endDate;
+
+    courseFormTitle.textContent = "Edit course";
+    cancelCourseEditButton.classList.remove("hidden");
+
+    courseNameInput.focus();
+}
+
+
+// ============================================================
+// RESTAURAR EL FORMULARIO DE CURSOS
+// ============================================================
+
+function resetCourseForm() {
+
+    courseForm.reset();
+
+    courseIdInput.value = "";
+    courseFormTitle.textContent = "Add course";
+
+    cancelCourseEditButton.classList.add("hidden");
+}
+
+// ============================================================
+// ELIMINAR UN CURSO: DELETE /courses/{id}
+// ============================================================
+
+async function deleteCourse(event) {
+
+    const courseId = event.currentTarget.dataset.courseId;
+
+    // Pedimos confirmación antes de eliminar.
+    if (!confirm("Are you sure you want to delete this course?")) {
+        return;
+    }
+
+    try {
+        const response = await fetch("/courses/" + courseId, {
+            method: "DELETE"
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+
+            showCourseMessage(
+                errorData.error || "Could not delete course.",
+                true
+            );
+            return;
+        }
+
+        showCourseMessage("Course deleted successfully.", false);
+
+        // Actualizamos la lista.
+        await loadCourses();
+
+    } catch (error) {
+        showCourseMessage("Could not delete the course.", true);
+    }
+}
+
+// ============================================================
+// AÑADIR UNA ASIGNATURA A UN CURSO
+// ============================================================
+
+async function addSubjectToCourse(event) {
+
+    const courseId = event.currentTarget.dataset.courseId;
+
+    // Obtenemos el selector de asignaturas de esta tarjeta.
+    const card = event.currentTarget.closest(".student-card");
+    const subjectSelect = card.querySelector("select");
+
+    const subjectId = subjectSelect.value;
+
+    if (subjectId === "") {
+        showCourseMessage("Select a subject first.", true);
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            "/courses/" + courseId + "/subjects",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    subjectId: Number(subjectId)
+                })
+            }
+        );
+
+        if (!response.ok) {
+            const errorData = await response.json();
+
+            showCourseMessage(
+                errorData.error || "Could not add subject.",
+                true
+            );
+            return;
+        }
+
+        showCourseMessage("Subject added successfully.", false);
+
+        // Recargamos los cursos para actualizar las asignaturas.
+        await loadCourses();
+
+    } catch (error) {
+        showCourseMessage("Could not add subject to course.", true);
+    }
+}
+
+// ============================================================
+// QUITAR UNA ASIGNATURA DE UN CURSO
+// ============================================================
+
+async function removeSubjectFromCourse(event) {
+
+    const courseId = event.currentTarget.dataset.courseId;
+    const subjectId = event.currentTarget.dataset.subjectId;
+
+    // Pedimos confirmación antes de quitar la asignatura.
+    if (!confirm("Are you sure you want to remove this subject from the course?")) {
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            "/courses/" + courseId + "/subjects/" + subjectId,
+            {
+                method: "DELETE"
+            }
+        );
+
+        if (!response.ok) {
+            const errorData = await response.json();
+
+            showCourseMessage(
+                errorData.error || "Could not remove subject.",
+                true
+            );
+            return;
+        }
+
+        showCourseMessage("Subject removed successfully.", false);
+
+        // Actualizamos los cursos y sus asignaturas.
+        await loadCourses();
+
+    } catch (error) {
+        showCourseMessage("Could not remove subject from course.", true);
+    }
+}
+
+// Carga las asignaturas asociadas al curso seleccionado.
+async function loadEnrollmentSubjects() {
+    const courseId = enrollmentCourse.value;
+
+    enrollmentList.replaceChildren();
+
+    if (courseId === "") return;
+
+    try {
+        const response = await fetch(
+            "/courses/" + courseId + "/subjects"
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not load course subjects");
+        }
+
+        const relations = await response.json();
+
+        const subjects = currentSubjects.filter(subject =>
+            subject.active &&
+            relations.some(relation => relation.subjectId === subject.id)
+        );
+
+        renderEnrollmentOptions(subjects);
+
+    } catch (error) {
+        showMessage("Could not load course subjects.", true);
     }
 }

@@ -24,14 +24,21 @@
                 <label for="study-hours">Study hours</label>
                 <input id="study-hours" type="number" min="0" step="0.5" required>
 
+                <h3>Enrollments</h3>
+
+                <label for="enrollment-course">Academic year</label>
+                <select id="enrollment-course" required>
+                    <option value="">Select a course</option>
+                </select>
+
                 <h3>Subjects</h3>
                 <p>Select the subjects and enter the study hours for each one.</p>
 
                 <div id="enrollment-list"></div>
-
                 <div class="form-actions">
-                    <button type="submit">Save student</button>
-                    <button id="cancel-edit" class="secondary hidden" type="button">Cancel edit</button>
+                    <button id="cancel-edit" class="secondary hidden" type="button">
+                        Cancel edit
+                    </button>
                 </div>
             </form>
 
@@ -71,8 +78,43 @@
             <h2>Subjects</h2>
             <div id="subject-list"></div>
         </section>
-    </main>
+        <!-- Course management -->
+        <section class="panel">
+            <h2 id="course-form-title">Add course</h2>
 
+            <form id="course-form">
+                <input id="course-id" type="hidden">
+
+                <label for="course-name">Academic year</label>
+                <input
+                    id="course-name"
+                    type="text"
+                    placeholder="2026-2027"
+                    required
+                >
+
+                <label for="course-start-date">Start date</label>
+                <input id="course-start-date" type="date" required>
+
+                <label for="course-end-date">End date</label>
+                <input id="course-end-date" type="date" required>
+
+                <div class="form-actions">
+                    <button id="save-course" type="submit">Save course</button>
+                    <button id="cancel-course-edit" class="secondary hidden" type="button">
+                        Cancel edit
+                    </button>
+                </div>
+            </form>
+
+            <p id="course-message" role="status"></p>
+        </section>
+
+        <section class="panel">
+            <h2>Courses</h2>
+            <div id="course-list"></div>
+        </section>
+    </main>
     <script src="/app.js"></script>
 </body>
 </html>

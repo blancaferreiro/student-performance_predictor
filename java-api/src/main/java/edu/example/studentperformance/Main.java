@@ -15,6 +15,8 @@ public class Main {
         StudentRepository repository = new StudentRepository();
         SubjectRepository subjectRepository = new SubjectRepository();
         EnrollmentRepository enrollmentRepository = new EnrollmentRepository();
+        CourseRepository courseRepository = new CourseRepository();
+        CourseSubjectRepository courseSubjectRepository = new CourseSubjectRepository();
 
         // En desarrollo local se utiliza localhost.
         String predictionServiceUrl = System.getenv("PYTHON_SERVICE_URL");
@@ -29,11 +31,15 @@ public class Main {
         // Creamos los servicios compartiendo el repositorio de matrículas
         StudentService studentService = new StudentService(repository, enrollmentRepository, predictionClient, subjectRepository);
         SubjectService subjectService = new SubjectService(subjectRepository, enrollmentRepository);
-        EnrollmentService enrollmentService = new EnrollmentService(enrollmentRepository, repository, subjectRepository);
+        EnrollmentService enrollmentService = new EnrollmentService(enrollmentRepository, repository, subjectRepository, courseRepository, courseSubjectRepository);
+        CourseService courseService = new CourseService(courseRepository);
         // Creamos los controladores
         StudentController studentController = new StudentController(studentService);
         SubjectController subjectController = new SubjectController(subjectService);
         EnrollmentController enrollmentController = new EnrollmentController(enrollmentService);
+        CourseSubjectService courseSubjectService = new CourseSubjectService(courseSubjectRepository, courseRepository, subjectRepository);
+        CourseSubjectController courseSubjectController = new CourseSubjectController(courseSubjectService);
+        CourseController courseController = new CourseController(courseService, courseSubjectController);
 
         // Creación del servidor HTTP
         HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
@@ -41,6 +47,7 @@ public class Main {
         server.createContext("/students", studentController);
         server.createContext("/subjects", subjectController);
         server.createContext("/enrollments", enrollmentController);
+        server.createContext("/courses", courseController);
         server.createContext("/", new StaticFileHandler());
 
         // Arrancamos el servidor

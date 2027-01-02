@@ -92,3 +92,125 @@ Content-Type: application/json
 
 ### Deactivate a subject
 DELETE http://localhost:8080/subjects/1
+
+###
+
+### Obtener todos los cursos
+GET http://localhost:8080/courses
+
+###
+
+### Crear un curso académico
+POST http://localhost:8080/courses
+Content-Type: application/json
+
+{
+    "name": "2027-2028",
+    "startDate": "2027-09-01",
+    "endDate": "2028-06-30"
+}
+
+###
+
+### Intentar crear un curso duplicado
+POST http://localhost:8080/courses
+Content-Type: application/json
+
+{
+    "name": "2027-2028",
+    "startDate": "2027-09-01",
+    "endDate": "2028-06-30"
+}
+
+###
+
+### Modificar un curso académico
+PUT http://localhost:8080/courses/2
+Content-Type: application/json
+
+{
+    "name": "2027-2028",
+    "startDate": "2027-09-15",
+    "endDate": "2028-06-30"
+}
+
+###
+
+### Intentar crear un curso con fechas incorrectas
+POST http://localhost:8080/courses
+Content-Type: application/json
+
+{
+    "name": "2028-2029",
+    "startDate": "2029-06-30",
+    "endDate": "2028-09-01"
+}
+
+###
+
+### Consultar matrículas del estudiante 1
+GET http://localhost:8080/enrollments/1
+
+###
+
+### Intentar eliminar un curso con matrículas
+DELETE http://localhost:8080/courses/1
+
+###
+
+### Consultar asignaturas de un curso
+GET http://localhost:8080/courses/1/subjects
+
+###
+
+### Asociar asignatura 1 al curso 1
+POST http://localhost:8080/courses/1/subjects
+Content-Type: application/json
+
+{
+    "subjectId": 1
+}
+
+### Eliminar asignatura 1 del curso 1
+DELETE http://localhost:8080/courses/1/subjects/1
+
+###
+
+### Asociar Algoritmos al curso 2
+POST http://localhost:8080/courses/2/subjects
+Content-Type: application/json
+
+{
+    "subjectId": 1
+}
+
+###
+GET http://localhost:8080/courses/2/subjects
+
+###
+POST http://localhost:8080/courses/1/subjects
+Content-Type: application/json
+
+{
+    "subjectId": 1
+}
+
+###
+POST http://localhost:8080/subjects
+Content-Type: application/json
+
+{
+    "name": "Matematicas",
+    "difficulty": "MEDIA"
+}
+
+###
+POST http://localhost:8080/enrollments
+Content-Type: application/json
+
+{
+    "studentId": 1,
+    "subjectId": 2,
+    "academicYear": "2026-2027",
+    "studyHours": 15
+}

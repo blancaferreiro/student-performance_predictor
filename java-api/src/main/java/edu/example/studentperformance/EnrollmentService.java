@@ -11,13 +11,19 @@ public class EnrollmentService {
     private final EnrollmentRepository enrollmentRepository;
     private final StudentRepository studentRepository;
     private final SubjectRepository subjectRepository;
+    private final CourseRepository courseRepository;
+    private final CourseSubjectRepository courseSubjectRepository;
 
     public EnrollmentService(EnrollmentRepository enrollmentRepository,
-                             StudentRepository studentRepository,
-                             SubjectRepository subjectRepository) {
+                            StudentRepository studentRepository,
+                            SubjectRepository subjectRepository,
+                            CourseRepository courseRepository,
+                            CourseSubjectRepository courseSubjectRepository) {
         this.enrollmentRepository = enrollmentRepository;
         this.studentRepository = studentRepository;
         this.subjectRepository = subjectRepository;
+        this.courseRepository = courseRepository;
+        this.courseSubjectRepository = courseSubjectRepository;
     }
 
     /**
@@ -43,6 +49,18 @@ public class EnrollmentService {
             return null;
         }
         academicYear = academicYear.trim();
+
+        // Comprobamos que el curso académico exista.
+        Course course = courseRepository.findByName(academicYear);
+
+        if (course == null) {
+            return null;
+        }
+
+        // Comprobamos que la asignatura esté asociada al curso.
+        if (!courseSubjectRepository.exists(course.getId(), subjectId)) {
+            return null;
+        }
 
         // Las horas de estudio no pueden ser negativas.
         if (studyHours < 0) {
