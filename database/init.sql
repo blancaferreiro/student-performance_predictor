@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS enrollments (
     subject_id INT NOT NULL,
     academic_year VARCHAR(20) NOT NULL,
     study_hours DOUBLE NOT NULL,
+    grade DOUBLE NULL,
     active BOOLEAN NOT NULL DEFAULT TRUE,
 
     PRIMARY KEY (student_id, subject_id, academic_year),

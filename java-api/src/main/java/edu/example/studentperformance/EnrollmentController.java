@@ -59,6 +59,23 @@ public class EnrollmentController implements HttpHandler {
             return;
         }
 
+        // GET /enrollments/{studentId}/history
+        if (parts.length == 4 && "history".equals(parts[3])) {
+            int studentId = Integer.parseInt(parts[2]);
+            handleStudentHistory(exchange, method, studentId);
+            return;
+        }
+
+        // PUT /enrollments/{studentId}/{subjectId}/{academicYear}/grade
+        if (parts.length == 6 && "grade".equals(parts[5])) {
+            int studentId = Integer.parseInt(parts[2]);
+            int subjectId = Integer.parseInt(parts[3]);
+            String academicYear = parts[4];
+
+            handleGrade(exchange, method, studentId, subjectId, academicYear);
+            return;
+        }
+
         // DELETE /enrollments/{studentId}/{subjectId}/{academicYear}
         if (parts.length == 5) {
             int studentId = Integer.parseInt(parts[2]);
@@ -120,6 +137,66 @@ public class EnrollmentController implements HttpHandler {
             List<Enrollment> enrollments = service.getActiveEnrollments(studentId);
 
             sendJson(exchange, 200, gson.toJson(enrollments));
+            return;
+        }
+
+        sendError(exchange, 405, "Method not allowed");
+    }
+
+    /**
+     * Consulta todo el historial académico de un estudiante.
+     *
+     * GET /enrollments/{studentId}/history
+     */
+    private void handleStudentHistory(
+            HttpExchange exchange, String method, int studentId) throws IOException {
+
+        if ("GET".equals(method)) {
+
+            List<Enrollment> enrollments = service.getEnrollmentHistory(studentId);
+
+            sendJson(exchange, 200, gson.toJson(enrollments));
+            return;
+        }
+
+        sendError(exchange, 405, "Method not allowed");
+    }
+
+    /**
+     * Añade o modifica la nota de una matrícula.
+     *
+     * PUT /enrollments/{studentId}/{subjectId}/{academicYear}/grade
+     */
+    private void handleGrade(
+            HttpExchange exchange, String method,
+            int studentId, int subjectId, String academicYear) throws IOException {
+
+        if ("PUT".equals(method)) {
+
+            JsonObject input = gson.fromJson(
+                    new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8),
+                    JsonObject.class
+            );
+
+            if (input == null || !input.has("grade")
+                    || !input.get("grade").isJsonPrimitive()
+                    || !input.getAsJsonPrimitive("grade").isNumber()) {
+                sendError(exchange, 400, "Invalid grade");
+                return;
+            }
+
+            double grade = input.get("grade").getAsDouble();
+
+            boolean updated = service.updateGrade(
+                    studentId, subjectId, academicYear, grade
+            );
+
+            if (!updated) {
+                sendError(exchange, 400, "Invalid grade or enrollment");
+                return;
+            }
+
+            sendJson(exchange, 200, "{\"message\":\"Grade updated successfully\"}");
             return;
         }
 

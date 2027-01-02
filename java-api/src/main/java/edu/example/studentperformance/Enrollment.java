@@ -6,6 +6,7 @@ public class Enrollment {
     private String academicYear;
     private double studyHours;
     private boolean active = true;
+    private Double grade;
 
     // Constructor vacío, así uso Gson en mis controladores y facilito la deserialización de objetos JSON    
     public Enrollment() {
@@ -56,5 +57,13 @@ public class Enrollment {
 
     public void setAcademicYear(String academicYear) {
         this.academicYear = academicYear;
+    }
+
+    public Double getGrade() {
+        return grade;
+    }
+
+    public void setGrade(Double grade) {
+        this.grade = grade;
     }
 }

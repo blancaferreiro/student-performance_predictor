@@ -41,6 +41,7 @@ public class EnrollmentRepository {
                     );
 
                     enrollment.setActive(result.getBoolean("active"));
+                    enrollment.setGrade(result.getObject("grade", Double.class));
                     return enrollment;
                 }
             }
@@ -76,6 +77,7 @@ public class EnrollmentRepository {
                     );
 
                     enrollment.setActive(result.getBoolean("active"));
+                    enrollment.setGrade(result.getObject("grade", Double.class));
                     enrollments.add(enrollment);
                 }
             }
@@ -143,6 +145,36 @@ public class EnrollmentRepository {
 
         } catch (SQLException e) {
             throw new RuntimeException("Error updating enrollment hours", e);
+        }
+    }
+
+    /**
+     * Añade o modifica la nota de una matrícula concreta.
+     */
+    public boolean updateGrade(
+            int studentId, int subjectId, String academicYear, Double grade) {
+
+        String sql = "UPDATE enrollments SET grade = ? "
+                + "WHERE student_id = ? AND subject_id = ? "
+                + "AND academic_year = ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            if (grade == null) {
+                statement.setNull(1, java.sql.Types.DOUBLE);
+            } else {
+                statement.setDouble(1, grade);
+            }
+
+            statement.setInt(2, studentId);
+            statement.setInt(3, subjectId);
+            statement.setString(4, academicYear);
+
+            return statement.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Error updating enrollment grade", e);
         }
     }
 

@@ -55,6 +55,10 @@ const courseFormTitle = document.getElementById("course-form-title");
 const cancelCourseEditButton = document.getElementById("cancel-course-edit");
 const courseList = document.getElementById("course-list");
 const courseMessage = document.getElementById("course-message");
+// Elementos del historial académico
+const historyStudent = document.getElementById("history-student");
+const historyList = document.getElementById("history-list");
+const historyMessage = document.getElementById("history-message");
 
 // Lista de asignaturas obtenidas del servidor
 let currentSubjects = [];
@@ -102,6 +106,7 @@ cancelCourseEditButton.addEventListener("click", resetCourseForm);
 
 // Evento del selector de curso para las matrículas
 enrollmentCourse.addEventListener("change", loadEnrollmentSubjects);
+historyStudent.addEventListener("change", loadStudentHistory);
 
 // Al cargar la página, obtenemos los datos necesarios.
 async function initializePage() {
@@ -187,6 +192,7 @@ async function loadStudents() {
 
         // Guardamos la lista recibida en una variable local.
         currentStudents = students;
+        loadHistoryStudents();
 
         // Llamamos a la función encargada de mostrar
         // los estudiantes en el HTML.
@@ -1594,5 +1600,171 @@ async function loadEnrollmentSubjects() {
 
     } catch (error) {
         showMessage("Could not load course subjects.", true);
+    }
+}
+
+// ============================================================
+// CARGAR ESTUDIANTES EN EL SELECTOR DEL HISTORIAL
+// ============================================================
+
+function loadHistoryStudents() {
+
+    historyStudent.replaceChildren(
+        new Option("Select a student", "")
+    );
+
+    for (const student of currentStudents) {
+        historyStudent.appendChild(
+            new Option(student.name, student.id)
+        );
+    }
+}
+
+// ============================================================
+// CARGAR HISTORIAL ACADÉMICO DE UN ESTUDIANTE
+// ============================================================
+
+async function loadStudentHistory() {
+
+    const studentId = historyStudent.value;
+
+    historyList.replaceChildren();
+    historyMessage.textContent = "";
+
+    if (!studentId) {
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `/enrollments/${studentId}/history`
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not load academic history");
+        }
+
+        const enrollments = await response.json();
+
+        if (enrollments.length === 0) {
+            historyMessage.textContent = "No academic history found.";
+            return;
+        }
+
+        // Agrupar matrículas por curso académico
+        const enrollmentsByCourse = {};
+
+        for (const enrollment of enrollments) {
+
+            const course = enrollment.academicYear;
+
+            if (!enrollmentsByCourse[course]) {
+                enrollmentsByCourse[course] = [];
+            }
+
+            enrollmentsByCourse[course].push(enrollment);
+        }
+
+        // Mostrar cada curso y sus matrículas
+        for (const course of Object.keys(enrollmentsByCourse)) {
+
+            const courseTitle = document.createElement("h3");
+            courseTitle.textContent = course;
+            historyList.appendChild(courseTitle);
+
+            for (const enrollment of enrollmentsByCourse[course]) {
+
+                const subject = currentSubjects.find(
+                    subject => subject.id === enrollment.subjectId
+                );
+
+                const subjectName = subject
+                    ? subject.name
+                    : `Subject ${enrollment.subjectId}`;
+
+                const item = document.createElement("p");
+
+                const gradeText = enrollment.grade === null
+                    || enrollment.grade === undefined
+                    ? "Sin calificar"
+                    : enrollment.grade;
+
+                item.textContent =
+                    `${subjectName} - ${enrollment.studyHours} hours - Grade: ${gradeText}`;
+
+                historyList.appendChild(item);
+                const gradeButton = document.createElement("button");
+
+                gradeButton.textContent =
+                    enrollment.grade === null || enrollment.grade === undefined
+                        ? "Add grade"
+                        : "Edit grade";
+
+                gradeButton.addEventListener("click", () => {
+                    editEnrollmentGrade(enrollment);
+                });
+
+                historyList.appendChild(gradeButton);
+            }
+        }
+
+    } catch (error) {
+        historyMessage.textContent =
+            "Error loading academic history.";
+        console.error(error);
+    }
+}
+
+// ============================================================
+// AÑADIR O MODIFICAR LA NOTA DE UNA MATRÍCULA
+// ============================================================
+
+async function editEnrollmentGrade(enrollment) {
+
+    const currentGrade = enrollment.grade ?? "";
+
+    const input = prompt(
+        "Enter a grade between 0 and 10:",
+        currentGrade
+    );
+
+    // Si el usuario cancela, no hacemos nada
+    if (input === null) {
+        return;
+    }
+
+    const grade = Number(input);
+
+    // Validar la nota
+    if (input.trim() === "" || !Number.isFinite(grade)
+            || grade < 0 || grade > 10) {
+        alert("The grade must be a number between 0 and 10.");
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `/enrollments/${enrollment.studentId}/${enrollment.subjectId}/${encodeURIComponent(enrollment.academicYear)}/grade`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ grade: grade })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not save grade");
+        }
+
+        alert("Grade saved successfully.");
+
+        // Volver a cargar el historial para mostrar la nota actualizada
+        await loadStudentHistory();
+
+    } catch (error) {
+        alert("Error saving grade.");
+        console.error(error);
     }
 }

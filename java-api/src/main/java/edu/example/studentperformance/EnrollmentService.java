@@ -98,6 +98,49 @@ public class EnrollmentService {
     }
 
     /**
+     * Consulta todo el historial de matrículas de un estudiante,
+     * tanto activas como inactivas.
+     */
+    public List<Enrollment> getEnrollmentHistory(int studentId) {
+        return enrollmentRepository.findByStudentId(studentId);
+    }
+
+    /**
+     * Añade o modifica la nota de una matrícula.
+     */
+    public boolean updateGrade(
+            int studentId, int subjectId, String academicYear, Double grade) {
+
+        // Comprobamos que el curso académico sea válido.
+        if (academicYear == null || academicYear.trim().isEmpty()) {
+            return false;
+        }
+
+        academicYear = academicYear.trim();
+
+        // Comprobamos que la matrícula exista.
+        Enrollment enrollment = enrollmentRepository.findByStudentAndSubjectAndYear(
+                studentId, subjectId, academicYear
+        );
+
+        if (enrollment == null) {
+            return false;
+        }
+
+        if (!enrollment.isActive()) {
+            return false;
+        }
+
+        if (grade == null || grade < 0 || grade > 10) {
+            return false;
+        }
+
+        return enrollmentRepository.updateGrade(
+                studentId, subjectId, academicYear, grade
+        );
+    }
+
+    /**
      * Da de baja una matrícula.
      */
     public boolean deleteEnrollment(int studentId, int subjectId, String academicYear){

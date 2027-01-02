@@ -214,3 +214,110 @@ Content-Type: application/json
     "academicYear": "2026-2027",
     "studyHours": 15
 }
+
+
+### Consultar historial académico completo del estudiante 1
+GET http://localhost:8080/enrollments/1/history
+
+###
+
+### Añadir una nota a la matrícula
+PUT http://localhost:8080/enrollments/1/1/2026-2029/grade
+Content-Type: application/json
+
+{
+    "grade": 8.5
+}
+
+###
+
+### Modificar la nota de la matrícula
+PUT http://localhost:8080/enrollments/1/1/2026-2029/grade
+Content-Type: application/json
+
+{
+    "grade": 9
+}
+
+###
+
+### Actualizar las horas de estudio de la matrícula
+POST http://localhost:8080/enrollments
+Content-Type: application/json
+
+{
+    "studentId": 1,
+    "subjectId": 2,
+    "academicYear": "2026-2027",
+    "studyHours": 20
+}
+
+###
+
+### Comprobar que la nota se conserva
+GET http://localhost:8080/enrollments/1/history
+
+###
+
+PUT http://localhost:8080/enrollments/1/1/2026-2029/grade
+Content-Type: application/json
+
+{
+    "grade": 11
+}
+
+###
+
+PUT http://localhost:8080/enrollments/1/1/2026-2029/grade
+Content-Type: application/json
+
+{
+    "grade": -1
+}
+
+###
+
+POST http://localhost:8080/enrollments
+Content-Type: application/json
+
+{
+    "studentId": 1,
+    "subjectId": 1,
+    "academicYear": "2026-2029",
+    "studyHours": 25
+}
+
+###
+POST http://localhost:8080/enrollments
+Content-Type: application/json
+
+{
+    "studentId": 1,
+    "subjectId": 1,
+    "academicYear": "2027-2028",
+    "studyHours": 15
+}
+
+###
+PUT http://localhost:8080/enrollments/1/1/2027-2028/grade
+Content-Type: application/json
+
+{
+    "grade": 7.5
+}
+
+###
+POST http://localhost:8080/enrollments
+Content-Type: application/json
+
+{
+    "studentId": 1,
+    "subjectId": 1,
+    "academicYear": "2027-2028",
+    "studyHours": 20
+}
+
+###
+
+### Consultar historial académico final del estudiante 1
+GET http://localhost:8080/enrollments/1/history
