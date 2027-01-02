@@ -25,6 +25,11 @@ public class Main {
         SubjectService subjectService = new SubjectService(subjectRepository, enrollmentRepository);
         EnrollmentService enrollmentService = new EnrollmentService(enrollmentRepository, repository, subjectRepository, courseRepository, courseSubjectRepository);
         CourseService courseService = new CourseService(courseRepository);
+                ReportService reportService = new ReportService(
+                repository,
+                enrollmentRepository,
+                subjectRepository
+        );
         // Creamos los controladores
         StudentController studentController = new StudentController(studentService);
         SubjectController subjectController = new SubjectController(subjectService);
@@ -32,6 +37,7 @@ public class Main {
         CourseSubjectService courseSubjectService = new CourseSubjectService(courseSubjectRepository, courseRepository, subjectRepository);
         CourseSubjectController courseSubjectController = new CourseSubjectController(courseSubjectService);
         CourseController courseController = new CourseController(courseService, courseSubjectController);
+        ReportController reportController = new ReportController(reportService);
 
         // Creación del servidor HTTP
         HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
@@ -40,6 +46,7 @@ public class Main {
         server.createContext("/subjects", subjectController);
         server.createContext("/enrollments", enrollmentController);
         server.createContext("/courses", courseController);
+        server.createContext("/reports", reportController);
         server.createContext("/", new StaticFileHandler());
 
         // Arrancamos el servidor

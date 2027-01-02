@@ -321,3 +321,15 @@ Content-Type: application/json
 
 ### Consultar historial académico final del estudiante 1
 GET http://localhost:8080/enrollments/1/history
+
+### HU-04 - Obtener informe académico en CSV
+GET http://localhost:8080/reports/1/CSV
+
+### HU-04 - Obtener informe académico en JSON
+GET http://localhost:8080/reports/1/JSON
+
+### HU-04 - Probar formato no compatible
+GET http://localhost:8080/reports/1/PDF
+
+### HU-04 - Probar estudiante inexistente
+GET http://localhost:8080/reports/9999/CSV
