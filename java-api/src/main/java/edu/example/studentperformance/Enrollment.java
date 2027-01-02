@@ -66,4 +66,8 @@ public class Enrollment {
     public void setGrade(Double grade) {
         this.grade = grade;
     }
+
+    public EnrollmentId getId() {
+        return new EnrollmentId(studentId, subjectId, academicYear);
+    }
 }

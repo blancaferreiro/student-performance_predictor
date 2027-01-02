@@ -11,7 +11,7 @@ import com.google.gson.JsonObject;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
-// Controladodr HTTP que gestiona las asiganturas asociadas a cada curso 
+// Controlador HTTP que gestiona las asignaturas asociadas a cada curso.
 public class CourseSubjectController implements HttpHandler{
 
     private final CourseSubjectService service;

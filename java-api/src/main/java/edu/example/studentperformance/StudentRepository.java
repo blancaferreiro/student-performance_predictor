@@ -9,8 +9,9 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class StudentRepository {
+public class StudentRepository implements Repository<Student, Integer> {
 
+    @Override
     public List<Student> findAll() {
         List<Student> students = new ArrayList<>();
 
@@ -38,7 +39,8 @@ public class StudentRepository {
         }
     }
 
-    public Student findById(int id) {
+    @Override
+    public Student findById(Integer id) {
         String sql = "SELECT * FROM students WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -66,6 +68,7 @@ public class StudentRepository {
         }
     }
 
+    @Override
     public Student create(Student student) {
         String sql = "INSERT INTO students (name, study_hours, active) VALUES (?, ?, ?)";
 
@@ -92,7 +95,8 @@ public class StudentRepository {
         }
     }
 
-    public Student update(int id, Student student) {
+    @Override
+    public Student update(Integer id, Student student) {
         String sql = "UPDATE students SET name = ?, study_hours = ?, active = ? WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -113,7 +117,8 @@ public class StudentRepository {
         }
     }
 
-    public boolean delete(int id) {
+    @Override
+    public boolean delete(Integer id) {
         String sql = "UPDATE students SET active = FALSE WHERE id = ? AND active = TRUE";
 
         try (Connection connection = DatabaseConnection.getConnection();

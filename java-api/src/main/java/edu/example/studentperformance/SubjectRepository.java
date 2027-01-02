@@ -9,15 +9,12 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Mantiene las asignaturas y concentra las operaciones de almacenamiento
- * mediante consultas a la base de datos MySQL.
- */
-public class SubjectRepository {
+// Mantiene las asignaturas y concentra las operaciones de almacenamiento mediante consultas a la base de datos MySQL.
+public class SubjectRepository implements Repository<Subject, Integer> {
 
-    /**
-     * Devuelve todas las asignaturas almacenadas en MySQL.
-     */
+    // Devuelve todas las asignaturas almacenadas en MySQL.
+
+    @Override
     public List<Subject> findAll() {
         List<Subject> subjects = new ArrayList<>();
 
@@ -45,11 +42,9 @@ public class SubjectRepository {
         }
     }
 
-    /**
-     * Busca una asignatura por su identificador.
-     * Devuelve null si no existe.
-     */
-    public Subject findById(int id) {
+    // Busca una asignatura por su identificador. Devuelve null si no existe.
+    @Override
+    public Subject findById(Integer id) {
         String sql = "SELECT * FROM subjects WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -77,11 +72,7 @@ public class SubjectRepository {
         }
     }
 
-    /**
-     * Busca una asignatura por su nombre.
-     * La comparación no distingue entre mayúsculas y minúsculas
-     * y elimina los espacios exteriores.
-     */
+    // Busca una asignatura por su nombre. La comparación no distingue entre mayúsculas y minúsculas y elimina los espacios exteriores.
     public Subject findByName(String name) {
         String sql = "SELECT * FROM subjects WHERE LOWER(TRIM(name)) = LOWER(TRIM(?))";
 
@@ -110,10 +101,8 @@ public class SubjectRepository {
         }
     }
 
-    /**
-     * Registra una nueva asignatura.
-     * MySQL genera automáticamente su identificador.
-     */
+    // Registra una nueva asignatura. MySQL genera automáticamente su identificador.
+    @Override
     public Subject create(Subject subject) {
         String sql = "INSERT INTO subjects (name, difficulty, active) VALUES (?, ?, ?)";
 
@@ -140,11 +129,9 @@ public class SubjectRepository {
         }
     }
 
-    /**
-     * Actualiza los datos de una asignatura existente.
-     * El identificador de la URL prevalece sobre el recibido.
-     */
-    public Subject update(int id, Subject subject) {
+    //Actualiza los datos de una asignatura existente. El identificador de la URL prevalece sobre el recibido.
+    @Override
+    public Subject update(Integer id, Subject subject) {
         String sql = "UPDATE subjects SET name = ?, difficulty = ?, active = ? WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -169,11 +156,9 @@ public class SubjectRepository {
         }
     }
 
-    /**
-     * Da de baja una asignatura sin eliminarla de la base de datos.
-     * De esta forma se conserva su historial de matrículas.
-     */
-    public boolean delete(int id) {
+    // Da de baja una asignatura sin eliminarla de la base de datos. De esta forma se conserva su historial de matrículas.
+    @Override
+    public boolean delete(Integer id) {
         String sql = "UPDATE subjects SET active = FALSE WHERE id = ? AND active = TRUE";
 
         try (Connection connection = DatabaseConnection.getConnection();

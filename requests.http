@@ -333,3 +333,44 @@ GET http://localhost:8080/reports/1/PDF
 
 ### HU-04 - Probar estudiante inexistente
 GET http://localhost:8080/reports/9999/CSV
+
+###
+POST http://localhost:8080/courses/1/subjects
+Content-Type: application/json
+
+{
+    "subjectId": 2
+}
+
+###
+POST http://localhost:8080/enrollments
+Content-Type: application/json
+
+{
+    "studentId": 1,
+    "subjectId": 2,
+    "academicYear": "2026-2029",
+    "studyHours": 15
+}
+
+###
+PUT http://localhost:8080/enrollments/1/2/2026-2029/grade
+Content-Type: application/json
+
+{
+    "grade": 7.5
+}
+
+###
+POST http://localhost:8080/enrollments
+Content-Type: application/json
+
+{
+    "studentId": 1,
+    "subjectId": 2,
+    "academicYear": "2026-2029",
+    "studyHours": 18
+}
+
+###
+DELETE http://localhost:8080/enrollments/1/2/2026-2029

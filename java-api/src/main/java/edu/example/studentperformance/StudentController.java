@@ -31,9 +31,9 @@ import java.nio.charset.StandardCharsets;
  *
  * Navegador -> StudentController -> StudentService
  *                                      |
- *                               StudentRepository
+  *                               StudentRepository
  *                                      |
- *                                   HashMap
+ *                                    MySQL
  *
  * El resultado vuelve siguiendo el camino inverso.
  *

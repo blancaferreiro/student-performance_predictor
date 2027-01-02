@@ -9,9 +9,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 // Clase encargada de acceder a la BD, gestiona los cursos académicos
-public class CourseRepository {
+public class CourseRepository implements Repository<Course, Integer> {
     
     // Obtiene todos los cursos académicos.
+    @Override
     public List<Course> findAll() {
 
         String sql = "SELECT * FROM courses";
@@ -30,7 +31,8 @@ public class CourseRepository {
     }
 
     // Busca un curso académico por su identificador.
-    public Course findById(int id) {
+    @Override
+    public Course findById(Integer id) {
         String sql = "SELECT * FROM courses WHERE id = ?";
         try (Connection connection = DatabaseConnection.getConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, id);
@@ -62,6 +64,7 @@ public class CourseRepository {
     }
 
     // Registra un nuevo curso académico. MySQL genera automáticamente su identificador.
+    @Override
     public Course create(Course course) {
         String sql = "INSERT INTO courses (name, start_date, end_date) VALUES (?, ?, ?)";
         try (Connection connection = DatabaseConnection.getConnection();
@@ -83,7 +86,8 @@ public class CourseRepository {
     }
 
     // Modifica los datos de un curso académico.
-    public Course update(int id, Course course) {
+    @Override
+    public Course update(Integer id, Course course) {
         String sql = "UPDATE courses SET name = ?, start_date = ?, end_date = ? WHERE id = ?";
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -103,7 +107,8 @@ public class CourseRepository {
     }
 
     // Elimina un curso académico. MySQL impedirá eliminarlo si tiene matrículas asociadas.
-    public boolean delete(int id) {
+    @Override
+    public boolean delete(Integer id) {
         String sql = "DELETE FROM courses WHERE id = ?";
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
