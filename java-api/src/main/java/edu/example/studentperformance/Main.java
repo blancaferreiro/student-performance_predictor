@@ -17,17 +17,9 @@ public class Main {
         EnrollmentRepository enrollmentRepository = new EnrollmentRepository();
         CourseRepository courseRepository = new CourseRepository();
         CourseSubjectRepository courseSubjectRepository = new CourseSubjectRepository();
-
-        // En desarrollo local se utiliza localhost.
-        String predictionServiceUrl = System.getenv("PYTHON_SERVICE_URL");
-        if (predictionServiceUrl == null) {
-            predictionServiceUrl = "http://localhost:8000";
-        } else if (predictionServiceUrl.isBlank()) {
-            predictionServiceUrl = "http://localhost:8000";
-        }
         
         // Creamos el cliente del microservicio Python
-        PredictionClient predictionClient = new PredictionClient(predictionServiceUrl);
+        PredictionClient predictionClient = new PredictionClient();
         // Creamos los servicios compartiendo el repositorio de matrículas
         StudentService studentService = new StudentService(repository, enrollmentRepository, predictionClient, subjectRepository);
         SubjectService subjectService = new SubjectService(subjectRepository, enrollmentRepository);

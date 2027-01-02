@@ -1,3 +1,4 @@
+
 package edu.example.studentperformance;
 
 import java.sql.Connection;
@@ -8,9 +9,11 @@ public class DatabaseConnection {
 
     public static Connection getConnection() throws SQLException {
 
-        String url = System.getenv("JDBC_URL");
-        String user = System.getenv("DB_USER");
-        String password = System.getenv("DB_PASSWORD");
+        AppConfig config = AppConfig.getInstance();
+
+        String url = config.getJdbcUrl();
+        String user = config.getDbUser();
+        String password = config.getDbPassword();
 
         return DriverManager.getConnection(url, user, password);
     }

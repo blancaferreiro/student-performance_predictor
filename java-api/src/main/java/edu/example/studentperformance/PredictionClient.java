@@ -19,8 +19,10 @@ public class PredictionClient {
     private final HttpClient httpClient;
     private final Gson gson;
 
-    public PredictionClient(String serviceUrl) {
-        this.serviceUrl = serviceUrl;
+    public PredictionClient() {
+        AppConfig config = AppConfig.getInstance();
+
+        this.serviceUrl = config.getPredictionServiceUrl();
         httpClient = HttpClient.newHttpClient();
         gson = new Gson();
     }
