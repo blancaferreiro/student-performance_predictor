@@ -65,11 +65,17 @@ const reportStudent = document.getElementById("report-student");
 const downloadCsvButton = document.getElementById("download-csv");
 const downloadJsonButton = document.getElementById("download-json");
 const reportMessage = document.getElementById("report-message");
+// Elementos de las notificaciones académicas
+const notificationList = document.getElementById("notification-list");
+const notificationMessage = document.getElementById("notification-message");
+const refreshNotificationsButton = document.getElementById("refresh-notifications");
 
 // Lista de asignaturas obtenidas del servidor
 let currentSubjects = [];
 // Lista de cursos obtenidos del servidor
 let currentCourses = [];
+// Matrículas del estudiante que estamos editando.
+let currentEditingEnrollments = [];
 
 // Array que contiene los estudiantes obtenidos del servidor.
 //
@@ -121,12 +127,15 @@ downloadCsvButton.addEventListener("click", () => {
 downloadJsonButton.addEventListener("click", () => {
     downloadAcademicReport("JSON");
 });
+// Evento para actualizar las notificaciones
+refreshNotificationsButton.addEventListener("click", loadNotifications);
 
 // Al cargar la página, obtenemos los datos necesarios.
 async function initializePage() {
     await loadSubjects();
     await loadCourses();
     await loadStudents();
+    await loadNotifications();
 }
 
 initializePage();
@@ -223,6 +232,7 @@ async function loadStudents() {
 }
 
 
+
 // ============================================================
 // 4. CREAR O ACTUALIZAR ESTUDIANTES: POST / PUT
 // ============================================================
@@ -235,167 +245,158 @@ async function loadStudents() {
  *
  * Si estamos modificando uno existente:
  *   PUT /students/{id}
+ *
+ * Además, permite añadir matrículas nuevas tanto al crear
+ * un estudiante como al editar uno existente.
  */
 async function saveStudent(event) {
 
-    // Cuando enviamos un formulario HTML, el navegador
-    // normalmente recarga la página.
-    //
-    // preventDefault() evita ese comportamiento para que
-    // podamos gestionar el envío desde JavaScript.
+    // Evitamos que el formulario recargue la página.
     event.preventDefault();
 
     // Obtenemos el ID del estudiante.
-    // Si está vacío, estamos creando uno nuevo.
+    // Si está vacío, estamos creando un estudiante nuevo.
     const id = studentIdInput.value;
 
-    // Las matrículas solo se gestionan al crear un estudiante.
-    let selectedEnrollments = [];
+    // Recogemos las matrículas seleccionadas en el formulario.
+    const selectedEnrollments = getSelectedEnrollments();
 
-    if (id === "") {
-
-        selectedEnrollments = getSelectedEnrollments();
-
-        if (selectedEnrollments === null) {
-            showMessage("Enter valid study hours for each selected subject.", true);
-            return;
-        }
-
-        if (selectedEnrollments.length === 0) {
-            showMessage("Select at least one subject.", true);
-            return;
-        }
+    // Comprobamos que las horas introducidas sean válidas.
+    if (selectedEnrollments === null) {
+        showMessage(
+            "Enter valid study hours for each selected subject.",
+            true
+        );
+        return;
     }
 
+    // Al crear un estudiante, exigimos al menos una matrícula.
+    // Al editarlo, se permite guardar sin añadir matrículas.
+    if (id === "" && selectedEnrollments.length === 0) {
+        showMessage("Select at least one subject.", true);
+        return;
+    }
 
-    // Construimos un objeto JavaScript con los datos del formulario.
+    // Construimos el objeto con los datos del estudiante.
     const student = {
-
-        // trim() elimina los espacios iniciales y finales.
         name: nameInput.value.trim(),
-
-        // Los campos HTML devuelven texto.
-        // Number() convierte ese texto a un número.
         studyHours: Number(studyHoursInput.value)
     };
 
-    // Variables que utilizaremos para construir la petición.
+    // Decidimos qué petición HTTP debemos realizar.
     let url;
     let method;
 
-    // Decidimos qué operación HTTP necesitamos realizar.
     if (id === "") {
-
-        // Crear un nuevo estudiante.
         url = "/students";
         method = "POST";
-
     } else {
-
-        // Modificar un estudiante existente.
         url = "/students/" + id;
         method = "PUT";
     }
 
     try {
 
-        // Enviamos una petición HTTP a la API Java.
+        // Enviamos los datos del estudiante a la API Java.
         const response = await fetch(url, {
-
-            // Método HTTP seleccionado anteriormente.
             method: method,
-
-            // Indicamos que el cuerpo contiene información JSON.
             headers: {
                 "Content-Type": "application/json"
             },
-
-            // JSON.stringify() convierte un objeto JavaScript
-            // en una cadena de texto JSON.
-            //
-            // Ejemplo:
-            // {"name":"Ana","studyHours":5}
-            //
-            // Este texto será enviado en el cuerpo de la petición.
             body: JSON.stringify(student)
         });
 
-        // response.ok es true si el servidor devuelve
-        // un código HTTP de éxito (entre 200 y 299).
-        //
-        // Por ejemplo:
-        // 201 Created -> estudiante creado correctamente.
-        // 400 Bad Request -> los datos no son válidos.
+        // Comprobamos si el servidor ha devuelto un error.
         if (!response.ok) {
-    await showApiError(response);
-    return;
-}
-
-let savedStudent = null;
-let enrollmentErrors = false;
-
-// Solo recuperamos el estudiante y creamos matrículas
-// cuando registramos un estudiante nuevo.
-if (id === "") {
-
-    // Recogemos el estudiante guardado, incluido su ID.
-    savedStudent = await response.json();
-
-    // Obtenemos el curso académico actual.
-    const course = currentCourses.find(
-        course => String(course.id) === enrollmentCourse.value
-    );
-
-const academicYear = course.name;
-
-    // Creamos las matrículas seleccionadas.
-    for (const enrollment of selectedEnrollments) {
-
-        const enrollmentResponse = await fetch("/enrollments", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                studentId: savedStudent.id,
-                subjectId: enrollment.subjectId,
-                academicYear: academicYear,
-                studyHours: enrollment.studyHours
-            })
-        });
-
-        if (!enrollmentResponse.ok) {
-            enrollmentErrors = true;
+            await showApiError(response);
+            return;
         }
-    }
-}
 
-resetForm();
+        // Recuperamos el ID del estudiante.
+        // Si es nuevo, lo obtenemos de la respuesta del servidor.
+        let studentId = id;
 
-if (id !== "") {
+        if (id === "") {
+            const savedStudent = await response.json();
+            studentId = savedStudent.id;
+        }
 
-    showMessage("Student updated.", false);
+        // Indicará si alguna matrícula no se ha podido guardar.
+        let enrollmentErrors = false;
 
-} else if (enrollmentErrors) {
+        // Si hay nuevas matrículas seleccionadas, las guardamos.
+        if (selectedEnrollments.length > 0) {
 
-    showMessage(
-        "Student saved, but some enrollments could not be created.",
-        true
-    );
+            // Buscamos el curso académico seleccionado.
+            const course = currentCourses.find(
+                course => String(course.id) === enrollmentCourse.value
+            );
 
-} else {
+            if (course === undefined) {
+                showMessage("Select an academic year.", true);
+                return;
+            }
 
-    showMessage("Student and enrollments saved.", false);
-}
+            // Creamos cada matrícula mediante la API Java.
+            for (const enrollment of selectedEnrollments) {
 
-await loadStudents();
+                const enrollmentResponse = await fetch("/enrollments", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        studentId: Number(studentId),
+                        subjectId: enrollment.subjectId,
+                        academicYear: course.name,
+                        studyHours: enrollment.studyHours
+                    })
+                });
+
+                if (!enrollmentResponse.ok) {
+                    enrollmentErrors = true;
+                }
+            }
+        }
+
+        // Restauramos el formulario después de guardar.
+        resetForm();
+
+        // Mostramos el resultado de la operación.
+        if (enrollmentErrors) {
+
+            showMessage(
+                "Student saved, but some enrollments could not be created.",
+                true
+            );
+
+        } else if (id === "") {
+
+            showMessage("Student and enrollments saved.", false);
+
+        } else if (selectedEnrollments.length > 0) {
+
+            showMessage(
+                "Student updated and new enrollments saved.",
+                false
+            );
+
+        } else {
+
+            showMessage("Student updated.", false);
+        }
+
+        // Actualizamos la lista de estudiantes.
+        await loadStudents();
 
     } catch (error) {
 
-        // Error de comunicación con el servidor.
+        // Error de comunicación o procesamiento.
+        console.error(error);
         showMessage("Could not save the student.", true);
     }
 }
+
 
 // ============================================================
 // CONSULTAR ASIGNATURAS: GET /subjects
@@ -903,44 +904,44 @@ function findStudentById(studentId) {
  * Simplemente introduce los datos actuales del estudiante
  * en el formulario para que el usuario pueda modificarlos.
  */
-function startEdit(event) {
-
-    // Obtenemos el ID almacenado en el botón pulsado.
-    //
-    // currentTarget representa el elemento que tiene
-    // asociado el evento, en este caso el botón.
+async function startEdit(event) {
     const studentId = event.currentTarget.dataset.studentId;
-
-    // Buscamos el estudiante en el array local.
     const student = findStudentById(studentId);
 
-    // Comprobamos si existe.
     if (student === null) {
         showMessage("Student not found.", true);
         return;
     }
 
-    // Rellenamos el formulario con sus datos.
     studentIdInput.value = student.id;
     nameInput.value = student.name;
     studyHoursInput.value = student.studyHours;
-    // Ocultamos las opciones de matrícula durante la edición.
-    enrollmentList.classList.add("hidden");
-    enrollmentCourse.classList.add("hidden");
-    enrollmentCourse.disabled = true;
 
-    // Cambiamos el título para indicar que estamos editando.
+    // Cargamos el historial de matrículas del estudiante.
+    try {
+        const response = await fetch("/enrollments/" + student.id + "/history");
+
+        if (!response.ok) {
+            throw new Error("Could not load enrollment history.");
+        }
+
+        currentEditingEnrollments = await response.json();
+
+    } catch (error) {
+        showMessage("Could not load student enrollments.", true);
+        return;
+    }
+
+    // Mostramos las opciones para añadir nuevas matrículas.
+    enrollmentList.classList.remove("hidden");
+    enrollmentCourse.classList.remove("hidden");
+    enrollmentCourse.disabled = false;
+    enrollmentCourse.required = false;
+
     formTitle.textContent = "Edit student";
-
-    // Mostramos el botón para cancelar la edición.
     cancelEditButton.classList.remove("hidden");
 
-    // Situamos el cursor en el campo del nombre.
     nameInput.focus();
-
-    // Cuando el usuario guarde el formulario,
-    // saveStudent() detectará que existe un ID
-    // y realizará una petición PUT.
 }
 
 
@@ -1071,6 +1072,7 @@ async function requestPrediction(event) {
 }
 
 
+
 // ============================================================
 // 11. RESTAURAR EL FORMULARIO
 // ============================================================
@@ -1085,9 +1087,7 @@ function resetForm() {
     form.reset();
 
     // Eliminamos el identificador del estudiante.
-    //
-    // Esto es importante porque saveStudent() utiliza
-    // este valor para decidir entre POST y PUT.
+    // Esto permite que saveStudent() vuelva a utilizar POST.
     studentIdInput.value = "";
 
     // Restauramos el título del formulario.
@@ -1095,11 +1095,18 @@ function resetForm() {
 
     // Ocultamos el botón de cancelar edición.
     cancelEditButton.classList.add("hidden");
-    /// Volvemos a mostrar las opciones de matrícula.
+
+    // Restauramos las opciones de matrícula.
     enrollmentList.classList.remove("hidden");
     enrollmentCourse.classList.remove("hidden");
     enrollmentCourse.disabled = false;
+    enrollmentCourse.required = true;
+
+    // Eliminamos las opciones de matrícula anteriores.
     enrollmentList.replaceChildren();
+
+    // Limpiamos el historial del estudiante que se estaba editando.
+    currentEditingEnrollments = [];
 }
 
 
@@ -1591,26 +1598,44 @@ async function removeSubjectFromCourse(event) {
 // Carga las asignaturas asociadas al curso seleccionado.
 async function loadEnrollmentSubjects() {
     const courseId = enrollmentCourse.value;
-
     enrollmentList.replaceChildren();
 
-    if (courseId === "") return;
+    if (courseId === "") {
+        return;
+    }
 
     try {
-        const response = await fetch(
-            "/courses/" + courseId + "/subjects"
-        );
+        const response = await fetch("/courses/" + courseId + "/subjects");
 
         if (!response.ok) {
-            throw new Error("Could not load course subjects");
+            throw new Error("Could not load course subjects.");
         }
 
         const relations = await response.json();
 
-        const subjects = currentSubjects.filter(subject =>
+        let subjects = currentSubjects.filter(subject =>
             subject.active &&
-            relations.some(relation => relation.subjectId === subject.id)
+            relations.some(relation =>
+                Number(relation.subjectId) === Number(subject.id)
+            )
         );
+
+        // Al editar, excluimos las asignaturas ya matriculadas
+        // en el curso académico seleccionado.
+        if (studentIdInput.value !== "") {
+            const course = currentCourses.find(
+                course => String(course.id) === courseId
+            );
+
+            if (course !== undefined) {
+                subjects = subjects.filter(subject =>
+                    !currentEditingEnrollments.some(enrollment =>
+                        Number(enrollment.subjectId) === Number(subject.id) &&
+                        enrollment.academicYear === course.name
+                    )
+                );
+            }
+        }
 
         renderEnrollmentOptions(subjects);
 
@@ -1911,5 +1936,80 @@ function showReportMessage(message, isError) {
         reportMessage.classList.add("error");
     } else {
         reportMessage.classList.remove("error");
+    }
+}
+
+// ============================================================
+// CONSULTAR NOTIFICACIONES: GET /notifications
+// ============================================================
+
+async function loadNotifications() {
+
+    notificationMessage.textContent = "";
+    notificationMessage.classList.remove("error");
+
+    try {
+        const response = await fetch("/notifications");
+
+        if (!response.ok) {
+            throw new Error("Could not load notifications");
+        }
+
+        const notifications = await response.json();
+
+        renderNotifications(notifications);
+
+    } catch (error) {
+        notificationList.replaceChildren();
+        notificationMessage.textContent =
+            "Could not load notifications.";
+        notificationMessage.classList.add("error");
+    }
+}
+
+
+function renderNotifications(notifications) {
+
+    notificationList.replaceChildren();
+
+    if (notifications.length === 0) {
+        notificationMessage.textContent =
+            "No notifications yet.";
+        return;
+    }
+
+    for (const notification of notifications) {
+
+        const card = document.createElement("article");
+        card.className = "student-card";
+
+        const title = document.createElement("h3");
+        title.textContent = notification.type.replaceAll("_", " ");
+
+        const description = document.createElement("p");
+        description.textContent = notification.description;
+
+        const details = document.createElement("p");
+        details.textContent =
+            `Student ID: ${notification.studentId}`;
+
+        if (notification.subjectId !== null) {
+            details.textContent +=
+                ` | Subject ID: ${notification.subjectId}`;
+        }
+
+        if (notification.academicYear) {
+            details.textContent +=
+                ` | Academic year: ${notification.academicYear}`;
+        }
+
+        if (notification.grade != null) details.textContent += ` | Grade: ${notification.grade}`;
+
+        const timestamp = document.createElement("p");
+        timestamp.textContent =
+            `Date: ${new Date(notification.timestamp).toLocaleString()}`;
+
+        card.append(title, description, details, timestamp);
+        notificationList.appendChild(card);
     }
 }

@@ -5,9 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 
-/**
- * Punto de entrada que crea los objetos de la aplicación y arranca el servidor HTTP.
- */
+// Punto de entrada que crea los objetos de la aplicación y arranca el servidor HTTP.
 public class Main {
     public static void main(String[] args) throws IOException {
 
@@ -23,7 +21,31 @@ public class Main {
         // Creamos los servicios compartiendo el repositorio de matrículas
         StudentService studentService = new StudentService(repository, enrollmentRepository, predictionClient, subjectRepository);
         SubjectService subjectService = new SubjectService(subjectRepository);
-        EnrollmentService enrollmentService = new EnrollmentService(enrollmentRepository, repository, subjectRepository, courseRepository, courseSubjectRepository);
+        // Creamos el publicador de acontecimientos académicos.
+        AcademicEventPublisher eventPublisher = new AcademicEventPublisher();
+
+        // Creamos los observadores.
+        NotificationRepository notificationRepository = new NotificationRepository();
+
+        NotificationObserver notificationObserver =
+                new NotificationObserver(notificationRepository);
+
+        ActivityLogObserver activityLogObserver =
+                new ActivityLogObserver();
+
+        // Registramos los observadores en el publicador.
+        eventPublisher.addObserver(notificationObserver);
+        eventPublisher.addObserver(activityLogObserver);
+
+        // Creamos los servicios compartiendo el publicador.
+        EnrollmentService enrollmentService = new EnrollmentService(
+                enrollmentRepository,
+                repository,
+                subjectRepository,
+                courseRepository,
+                courseSubjectRepository,
+                eventPublisher
+        );
         CourseService courseService = new CourseService(courseRepository);
         // Cliente y adaptador del microservicio Python de informes
         PythonReportClient pythonReportClient = new PythonReportClient();
@@ -40,6 +62,7 @@ public class Main {
         CourseSubjectController courseSubjectController = new CourseSubjectController(courseSubjectService);
         CourseController courseController = new CourseController(courseService, courseSubjectController);
         ReportController reportController = new ReportController(academicReportFacade);
+        NotificationController notificationController = new NotificationController(notificationRepository);
 
         // Creación del servidor HTTP
         HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
@@ -50,6 +73,7 @@ public class Main {
         server.createContext("/courses", courseController);
         server.createContext("/reports", reportController);
         server.createContext("/", new StaticFileHandler());
+        server.createContext("/notifications", notificationController);
 
         // Arrancamos el servidor
         server.start();

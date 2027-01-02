@@ -63,3 +63,15 @@ CREATE TABLE IF NOT EXISTS enrollments (
         ON UPDATE CASCADE
         ON DELETE RESTRICT
 );
+
+-- Tabla de notificaciones académicas
+CREATE TABLE IF NOT EXISTS notifications (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    event_type VARCHAR(30) NOT NULL,
+    student_id INT NOT NULL,
+    description TEXT NOT NULL,
+    timestamp DATETIME NOT NULL,
+    subject_id INT NULL,
+    academic_year VARCHAR(20) NULL,
+    grade DOUBLE NULL
+);

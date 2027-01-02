@@ -10,6 +10,9 @@
     <main>
         <h1>Student Performance Predictor</h1>
         <p class="introduction">Manage students and explore a fictional teaching-only grade prediction.</p>
+        <nav>
+            <a href="#notifications">Notifications</a>
+        </nav>
 
         <!-- Student management -->
         <section class="panel">
@@ -156,6 +159,20 @@
             </div>
 
             <p id="report-message" role="status"></p>
+        </section>
+        <!-- Academic notifications -->
+        <section id="notifications" class="panel">
+            <h2>Notifications</h2>
+
+            <div class="form-actions">
+                <button id="refresh-notifications" type="button">
+                    Refresh notifications
+                </button>
+            </div>
+
+            <div id="notification-list"></div>
+
+            <p id="notification-message" role="status"></p>
         </section>
     </main>
     <script src="/app.js"></script>

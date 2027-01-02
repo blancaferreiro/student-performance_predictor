@@ -13,17 +13,17 @@ public class EnrollmentService {
     private final SubjectRepository subjectRepository;
     private final CourseRepository courseRepository;
     private final CourseSubjectRepository courseSubjectRepository;
+    private final AcademicEventPublisher eventPublisher;
 
-    public EnrollmentService(EnrollmentRepository enrollmentRepository,
-                            StudentRepository studentRepository,
-                            SubjectRepository subjectRepository,
-                            CourseRepository courseRepository,
-                            CourseSubjectRepository courseSubjectRepository) {
+    public EnrollmentService(EnrollmentRepository enrollmentRepository, StudentRepository studentRepository,
+            SubjectRepository subjectRepository, CourseRepository courseRepository,
+            CourseSubjectRepository courseSubjectRepository, AcademicEventPublisher eventPublisher) {
         this.enrollmentRepository = enrollmentRepository;
         this.studentRepository = studentRepository;
         this.subjectRepository = subjectRepository;
         this.courseRepository = courseRepository;
         this.courseSubjectRepository = courseSubjectRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -75,12 +75,31 @@ public class EnrollmentService {
             return null;
         }
 
-        return enrollmentRepository.assignHours(studentId, subjectId, academicYear, studyHours);
+        Enrollment enrollment = enrollmentRepository.assignHours(
+                studentId, subjectId, academicYear, studyHours
+        );
+
+        // Si se ha creado una matrícula nueva, publicamos el acontecimiento.
+        if (enrollment != null && existingEnrollment == null) {
+
+            AcademicEvent event = new AcademicEvent(
+                    "ENROLLMENT_CREATED",
+                    studentId,
+                    "New enrollment registered for subject " + subjectId
+                            + " in academic year " + academicYear,
+                    java.time.LocalDateTime.now(),
+                    subjectId,
+                    academicYear,
+                    null
+            );
+
+            eventPublisher.notifyObservers(event);
+        }
+
+        return enrollment;
     }
 
-    /**
-     * Consulta las matrículas activas de un estudiante.
-     */
+    // Consulta las matrículas activas de un estudiante.
     public List<Enrollment> getActiveEnrollments(int studentId) {
 
         List<Enrollment> enrollments =
@@ -135,14 +154,43 @@ public class EnrollmentService {
             return false;
         }
 
-        return enrollmentRepository.updateGrade(
+        Double previousGrade = enrollment.getGrade();
+
+        boolean updated = enrollmentRepository.updateGrade(
                 studentId, subjectId, academicYear, grade
         );
+
+        // Solo publicamos el evento si la actualización ha tenido éxito.
+        if (updated) {
+
+            String eventType;
+            String description;
+
+            if (previousGrade == null) {
+                eventType = "GRADE_CREATED";
+                description = "New grade recorded: " + grade;
+            } else {
+                eventType = "GRADE_UPDATED";
+                description = "Grade updated from " + previousGrade + " to " + grade;
+            }
+
+            AcademicEvent event = new AcademicEvent(
+                    eventType,
+                    studentId,
+                    description,
+                    java.time.LocalDateTime.now(),
+                    subjectId,
+                    academicYear,
+                    grade
+            );
+
+            eventPublisher.notifyObservers(event);
+        }
+
+        return updated;
     }
 
-    /**
-     * Da de baja una matrícula.
-     */
+    // Da de baja una matrícula.
     public boolean deleteEnrollment(int studentId, int subjectId, String academicYear){
         if (academicYear == null || academicYear.trim().isEmpty()) {
             return false;
