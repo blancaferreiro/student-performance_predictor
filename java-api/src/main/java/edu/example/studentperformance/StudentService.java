@@ -2,6 +2,7 @@ package edu.example.studentperformance;
 
 import java.io.IOException;
 import java.util.List;
+import com.google.gson.JsonObject;
 
 /**
  * Contiene las reglas de negocio y coordina el repositorio con el servicio de predicción.
@@ -67,12 +68,20 @@ public class StudentService {
             return -1;
         }
 
-        // Python solo necesita las horas de estudio para aplicar la fórmula ficticia.
-        return predictionClient.requestPrediction(student.getStudyHours(), Difficulty.MEDIA);
+        JsonObject prediction = predictionClient.requestPrediction(
+                student.getStudyHours(),
+                Difficulty.MEDIA,
+                "DIFFICULTY",
+                List.of()
+        );
+
+        return prediction.get("predicted_grade").getAsDouble();
     }
 
     // Método de predicción por asignatura
-    public Double predictGradeForEnrollment(int studentId, int subjectId, String academicYear) throws IOException, InterruptedException {
+    public JsonObject predictGradeForEnrollment(
+        int studentId, int subjectId, String academicYear, String strategy)
+        throws IOException, InterruptedException {
 
         // Comprobamos que el estudiante existe y está activo.
         Student student = repository.findById(studentId);
@@ -97,9 +106,20 @@ public class StudentService {
             return null;
         }
 
-        // Enviamos a Python las horas de la matrícula
-        // y la dificultad de la asignatura.
-        return predictionClient.requestPrediction(enrollment.getStudyHours(), subject.getDifficulty());
+        // Recuperamos las notas anteriores del estudiante en esa asignatura.
+        List<Double> historicalGrades = enrollmentRepository.findHistoricalGrades(
+                studentId, subjectId, academicYear
+        );
+
+        // Enviamos a Python las horas, dificultad, estrategia e historial.
+        JsonObject prediction = predictionClient.requestPrediction(
+                enrollment.getStudyHours(),
+                subject.getDifficulty(),
+                strategy,
+                historicalGrades
+        );
+
+        return prediction;
     }
 
     /**

@@ -620,15 +620,23 @@ public class StudentController implements HttpHandler {
             //
             // También enviará a Python las horas de esa matrícula
             // y la dificultad de la asignatura.
-            Double predictedGrade = service.predictGradeForEnrollment(
+            String query = exchange.getRequestURI().getQuery();
+            String strategy = "DIFFICULTY";
+
+            if (query != null && query.startsWith("strategy=")) {
+                strategy = query.substring("strategy=".length());
+            }
+
+            JsonObject prediction = service.predictGradeForEnrollment(
                     studentId,
                     subjectId,
-                    academicYear
+                    academicYear,
+                    strategy
             );
 
             // Si el servicio devuelve null, no existe una matrícula
             // activa válida para los datos solicitados.
-            if (predictedGrade == null) {
+            if (prediction == null) {
                 sendError(exchange, 404, "Active enrollment not found");
                 return;
             }
@@ -639,11 +647,19 @@ public class StudentController implements HttpHandler {
             response.addProperty("studentId", studentId);
             response.addProperty("subjectId", subjectId);
             response.addProperty("academicYear", academicYear);
-            response.addProperty("predictedGrade", predictedGrade);
+            response.addProperty("predictedGrade", prediction.get("predicted_grade").getAsDouble());
+            response.addProperty("strategy", prediction.get("strategy").getAsString());
 
             // Enviamos la predicción al cliente.
             sendJson(exchange, 200, gson.toJson(response));
 
+        } catch (IllegalArgumentException exception) {
+
+            sendError(
+                    exchange,
+                    400,
+                    exception.getMessage()
+            );
         } catch (InterruptedException exception) {
 
             // Restauramos la marca de interrupción del hilo.

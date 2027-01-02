@@ -57,6 +57,7 @@ const courseList = document.getElementById("course-list");
 const courseMessage = document.getElementById("course-message");
 // Elementos del historial académico
 const historyStudent = document.getElementById("history-student");
+const predictionStrategy = document.getElementById("prediction-strategy");
 const historyList = document.getElementById("history-list");
 const historyMessage = document.getElementById("history-message");
 // Elementos de descarga de informes académicos
@@ -1732,12 +1733,49 @@ async function loadStudentHistory() {
                 });
 
                 historyList.appendChild(gradeButton);
+                const predictionButton = document.createElement("button");
+                predictionButton.textContent = "Predict grade";
+
+                const predictionResult = document.createElement("p");
+
+                predictionButton.addEventListener("click", () => {
+                    requestEnrollmentPrediction(enrollment, predictionResult);
+                });
+
+                historyList.appendChild(predictionButton);
+                historyList.appendChild(predictionResult);
             }
         }
 
     } catch (error) {
         historyMessage.textContent =
             "Error loading academic history.";
+        console.error(error);
+    }
+}
+
+async function requestEnrollmentPrediction(enrollment, result) {
+
+    const strategy = predictionStrategy.value;
+
+    result.textContent = "Calculating prediction...";
+
+    try {
+        const response = await fetch(
+            `/students/${enrollment.studentId}/prediction/${enrollment.subjectId}/${encodeURIComponent(enrollment.academicYear)}?strategy=${strategy}`
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not calculate prediction.");
+        }
+
+        const prediction = await response.json();
+
+        result.textContent =
+            `Predicted grade: ${prediction.predictedGrade} - Strategy: ${prediction.strategy}`;
+
+    } catch (error) {
+        result.textContent = "Error calculating prediction.";
         console.error(error);
     }
 }

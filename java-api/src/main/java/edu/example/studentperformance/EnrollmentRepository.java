@@ -186,6 +186,36 @@ public class EnrollmentRepository implements Repository<Enrollment, EnrollmentId
         }
     }
 
+    // Devuelve las notas anteriores de un estudiante en una asignatura.
+    public List<Double> findHistoricalGrades(
+            int studentId, int subjectId, String academicYear) {
+
+        List<Double> grades = new ArrayList<>();
+
+        String sql = "SELECT grade FROM enrollments "
+                + "WHERE student_id = ? AND subject_id = ? "
+                + "AND academic_year <> ? AND grade IS NOT NULL";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, studentId);
+            statement.setInt(2, subjectId);
+            statement.setString(3, academicYear);
+
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    grades.add(result.getDouble("grade"));
+                }
+            }
+
+            return grades;
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Error retrieving historical grades", e);
+        }
+    }
+
     // Crea una matrícula o actualiza las horas si ya existe. No permite modificar una matrícula que esté inactiva.
     public Enrollment assignHours(
             int studentId, int subjectId, String academicYear, double studyHours) {
