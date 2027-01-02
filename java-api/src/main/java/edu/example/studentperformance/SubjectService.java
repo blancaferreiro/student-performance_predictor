@@ -2,16 +2,12 @@ package edu.example.studentperformance;
 
 import java.util.List;
 
-/**
- * Contiene las reglas de negocio y coordina las operaciones con el repositorio.
- */
+//Contiene las reglas de negocio y coordina las operaciones con el repositorio.
 public class SubjectService {
     private final SubjectRepository repository;
-    private final EnrollmentRepository enrollmentRepository;
 
-    public SubjectService(SubjectRepository repository, EnrollmentRepository enrollmentRepository) {
+    public SubjectService(SubjectRepository repository) {
         this.repository = repository;
-        this.enrollmentRepository = enrollmentRepository;
     }
 
     public List<Subject> getAllSubjects() {

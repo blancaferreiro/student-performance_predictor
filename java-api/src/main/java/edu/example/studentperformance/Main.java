@@ -22,7 +22,7 @@ public class Main {
         PredictionClient predictionClient = new PredictionClient();
         // Creamos los servicios compartiendo el repositorio de matrículas
         StudentService studentService = new StudentService(repository, enrollmentRepository, predictionClient, subjectRepository);
-        SubjectService subjectService = new SubjectService(subjectRepository, enrollmentRepository);
+        SubjectService subjectService = new SubjectService(subjectRepository);
         EnrollmentService enrollmentService = new EnrollmentService(enrollmentRepository, repository, subjectRepository, courseRepository, courseSubjectRepository);
         CourseService courseService = new CourseService(courseRepository);
         // Cliente y adaptador del microservicio Python de informes
