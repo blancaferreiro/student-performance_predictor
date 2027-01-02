@@ -1,0 +1,4 @@
+# FastAPI: permite crear la API del microservicio
+# Uvicorn: ejecuta el servidor que atenderá las peticiones HTTP
+fastapi
+uvicorn[standard]

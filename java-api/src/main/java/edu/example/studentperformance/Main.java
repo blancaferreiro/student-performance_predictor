@@ -25,11 +25,12 @@ public class Main {
         SubjectService subjectService = new SubjectService(subjectRepository, enrollmentRepository);
         EnrollmentService enrollmentService = new EnrollmentService(enrollmentRepository, repository, subjectRepository, courseRepository, courseSubjectRepository);
         CourseService courseService = new CourseService(courseRepository);
-                ReportService reportService = new ReportService(
-                repository,
-                enrollmentRepository,
-                subjectRepository
-        );
+        // Cliente y adaptador del microservicio Python de informes
+        PythonReportClient pythonReportClient = new PythonReportClient();
+        ReportGenerator reportGenerator = new PythonReportAdapter(pythonReportClient);
+
+        // Servicio de informes
+        ReportService reportService = new ReportService(repository, enrollmentRepository, subjectRepository, reportGenerator);
         // Creamos los controladores
         StudentController studentController = new StudentController(studentService);
         SubjectController subjectController = new SubjectController(subjectService);

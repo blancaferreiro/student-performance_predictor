@@ -8,9 +8,9 @@ import com.sun.net.httpserver.HttpHandler;
 import java.io.IOException;
 import java.io.OutputStream;
 
-// Controlador encargado de gestionar las petiviones de informes académicos.
-public class ReportController implements HttpHandler{
-    
+// Controlador encargado de gestionar las peticiones de informes académicos.
+public class ReportController implements HttpHandler {
+
     private final ReportService reportService;
     private final Gson gson;
 
@@ -23,7 +23,7 @@ public class ReportController implements HttpHandler{
     public void handle(HttpExchange exchange) throws IOException {
 
         if (!exchange.getRequestMethod().equalsIgnoreCase("GET")) {
-            sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
+            sendError(exchange, 405, "Method not allowed");
             return;
         }
 
@@ -32,54 +32,81 @@ public class ReportController implements HttpHandler{
                 .split("/");
 
         if (parts.length != 4) {
-            sendResponse(exchange, 400, "{\"error\":\"Invalid report URL\"}");
+            sendError(exchange, 400, "Invalid report URL");
             return;
         }
 
         try {
             int studentId = Integer.parseInt(parts[2]);
-            String format = parts[3];
+            String format = parts[3].trim().toUpperCase();
 
-            AcademicReport report =
-                    reportService.createReport(studentId, format);
+            String report = reportService.createReport(studentId, format);
 
             if (report == null) {
-                sendResponse(exchange, 404, "{\"error\":\"Student not found\"}");
+                sendError(exchange, 404, "Student not found");
                 return;
             }
 
-            JsonObject response = new JsonObject();
-            response.addProperty("format", report.getFormat());
-            response.add("report", gson.toJsonTree(report));
+            String contentType;
 
-            sendResponse(exchange, 200, gson.toJson(response));
+            if (format.equals("CSV")) {
+                contentType = "text/csv; charset=utf-8";
+            } else {
+                contentType = "application/json; charset=utf-8";
+            }
+
+            exchange.getResponseHeaders().set(
+                    "Content-Type",
+                    contentType
+            );
+
+            exchange.getResponseHeaders().set(
+                    "Content-Disposition",
+                    "attachment; filename=\"academic-report." +
+                            format.toLowerCase() + "\""
+            );
+
+            sendResponse(exchange, 200, report, contentType);
 
         } catch (NumberFormatException e) {
-            sendResponse(exchange, 400, "{\"error\":\"Invalid student ID\"}");
+            sendError(exchange, 400, "Invalid student ID");
 
         } catch (IllegalArgumentException e) {
-            sendResponse(exchange, 400,
-                    gson.toJson(errorMessage(e.getMessage())));
+            sendError(exchange, 400, e.getMessage());
+
+        } catch (RuntimeException e) {
+            sendError(exchange, 503, "Report service unavailable");
         }
     }
 
-    private JsonObject errorMessage(String message) {
+    private void sendError(
+            HttpExchange exchange,
+            int statusCode,
+            String message) throws IOException {
+
         JsonObject error = new JsonObject();
         error.addProperty("error", message);
-        return error;
+
+        sendResponse(
+                exchange,
+                statusCode,
+                gson.toJson(error),
+                "application/json; charset=utf-8"
+        );
     }
 
     private void sendResponse(
             HttpExchange exchange,
             int statusCode,
-            String response) throws IOException {
+            String response,
+            String contentType) throws IOException {
 
         exchange.getResponseHeaders().set(
                 "Content-Type",
-                "application/json; charset=utf-8"
+                contentType
         );
 
-        byte[] responseBytes = response.getBytes("UTF-8");
+        byte[] responseBytes = response.getBytes(java.nio.charset.StandardCharsets.UTF_8);
 
         exchange.sendResponseHeaders(statusCode, responseBytes.length);
 
